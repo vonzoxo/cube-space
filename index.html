@@ -699,29 +699,44 @@ function message(str,time=1600){
   clearTimeout(toastTimer);$('notice').textContent=str;$('notice').classList.add('show');
   toastTimer=setTimeout(()=>$('notice').classList.remove('show'),time);
 }
-// Two short impacts: the detent hits the track, then seats against the shell.
+// A light, bright catch followed by a firmer plastic stop. Both impacts
+// are part of the same short sample, so the gap is independent of frame rate.
 function clickSamples(rate){
-  const data=new Float32Array(Math.ceil(.084*rate));
+  const data=new Float32Array(Math.ceil(.085*rate));
   let seed=42976;
-  function strike(offset,level,ratio){
-    let prev=0;
-    for(let j=0,i=Math.round(offset*rate);i<data.length;i++,j++){
-      const t=j/rate,w=t*2*Math.PI*ratio;
-      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-      const noise=seed/2147483648-1;
-      const snap=(noise-.58*prev)*Math.exp(-t*580);
-      prev=noise;
-      const shell=.53*Math.sin(w*860)*Math.exp(-t*136)
-         +.42*Math.sin(w*2090)*Math.exp(-t*255)
-         +.33*Math.sin(w*3520)*Math.exp(-t*380)
-         +.25*Math.sin(w*4970)*Math.exp(-t*490)
-         +.30*Math.sin(w*437)*Math.exp(-t*107);
-      data[i]+=level*(.88*snap+shell)*(1-Math.exp(-t*21000));
+  function noise(){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    return seed/2147483648-1;
+  }
+  function impact(at,level,pitch){
+    const start=Math.round(rate*at);
+    const modes=[
+      [715,.16,.0036],[1340,.35,.0028],[1920,.30,.0037],
+      [2625,.42,.0025],[3310,.40,.0021],[4145,.29,.0018],
+      [5620,.21,.0014],[7140,.13,.0012]
+    ].map(([hz,gain,decay])=>[2*Math.PI*hz*pitch/rate,gain,rate*decay,noise()*1.5]);
+    // A short, band-limited burst of friction at the contact surface.
+    const low=1-Math.exp(-2*Math.PI*1450/rate);
+    const high=1-Math.exp(-2*Math.PI*6800/rate);
+    let fast=0,slow=0;
+    for(let i=start,j=0;i<data.length&&j<.03*rate;i++,j++){
+      const t=j/rate,r=noise();
+      fast+=high*(r-fast);slow+=low*(r-slow);
+      let value=1.55*(fast-slow)*Math.exp(-t/.0023);
+      for(const [w,g,tau,phase] of modes){
+        value+=g*Math.sin(w*j+phase)*Math.exp(-j/tau);
+      }
+      data[i]+=level*Math.tanh(value*1.1)*(1-Math.exp(-t/.000057));
     }
   }
-  strike(0,.62,1.19);strike(.022,1,1);strike(.027,.16,.93);
-  const gain=.93/Math.max(...data.map(Math.abs));
-  return data.map(x=>x*gain);
+  impact(0,.75,1.16);
+  impact(.0022,.22,1.23);
+  impact(.043,1,.94);
+  impact(.0445,.37,1.08);
+  impact(.048,.15,.81);
+  let peak=0;
+  for(const sample of data)peak=Math.max(peak,Math.abs(sample));
+  return data.map(x=>x*.93/peak);
 }
 let sound=true,audioCtx,clickBuffer;
 function unlock(){
@@ -741,7 +756,7 @@ function unlock(){
 function tick(){
   if(!sound||!audioCtx||!clickBuffer)return;
   const source=audioCtx.createBufferSource(),gain=audioCtx.createGain();
-  source.buffer=clickBuffer;source.playbackRate.value=.974+Math.random()*.052;
+  source.buffer=clickBuffer;source.playbackRate.value=.986+Math.random()*.028;
   gain.gain.value=.68;
   source.connect(gain).connect(audioCtx.destination);source.start();
 }
