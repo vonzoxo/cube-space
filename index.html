@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f8ff">
+<title>魔方空间 · 2–20 阶 3D 魔方</title>
+<style>
+:root{--ink:#24263d;--purple:#6948ed;--muted:#71758e;--edge:#e2e3ef;--glass:#ffffffed;--shadow:0 7px 22px #3931720a,0 2px 5px #38325c06;--top:max(24px,env(safe-area-inset-top));--bottom:max(26px,env(safe-area-inset-bottom));--side:clamp(24px,3.35vw,64px);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;width:100%;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+body{background:radial-gradient(ellipse at 50% 33%,#fff 0%,#fafaff 32%,transparent 73%),linear-gradient(157deg,#f5f7ff 10%,#eeefff 100%)}
+body:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,#9b9ec046 1px,transparent 1.25px) center/23px 23px;mask-image:linear-gradient(transparent 2%,#000 29%,#000 66%,transparent 96%)}
+svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{display:inline-flex;align-items:center;justify-content:center;gap:9px;font:inherit;font-weight:600;color:inherit;cursor:pointer;background:transparent;border:none;padding:0;transition:background .16s,transform .14s,color .14s,box-shadow .2s;touch-action:manipulation}
+button:disabled{cursor:default;color:#b9bbcb}
+button:focus-visible{outline:3px solid #8c72fa;outline-offset:3px}
+@media(hover:hover){button:hover:enabled{background:#f1efff;color:var(--purple)}}
+button:active:enabled{transform:scale(.96)}
+[hidden]{display:none!important}
+#stage{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:0}
+#stage.grab{cursor:grabbing}
+.glass{background:var(--glass);border:1px solid var(--edge);box-shadow:var(--shadow)}
+header,.brand,.tools,.stats,.readout,.dock,.guide,.guide span,.row{display:flex;align-items:center}
+header{position:absolute;top:var(--top);left:var(--side);right:var(--side);height:58px;justify-content:space-between;pointer-events:none}
+header>*{pointer-events:auto}
+.brand{gap:12px;font-size:22px;font-weight:800;letter-spacing:.04em;pointer-events:none}
+.brand svg{width:39px;height:43px;stroke:none}
+.tools{gap:10px}
+.square{width:44px;height:44px;border-radius:14px;color:#484963}
+.square.on{background:var(--purple);color:white;border-color:var(--purple)}
+.stats{position:absolute;left:50%;transform:translateX(-50%);padding:7px;border-radius:19px;white-space:nowrap;height:58px;z-index:5}
+#choose{height:42px;min-width:109px;background:#f0edff;color:#603be1;border-radius:12px;padding:0 12px;gap:9px;font-size:16px}
+#choose:hover,#choose[aria-expanded=true]{background:#e7e1ff}
+#choose svg:last-child{width:15px;transition:transform .2s;stroke-width:2.5}
+#choose[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.readout{justify-content:center;gap:10px;line-height:1;padding:0 22px}
+.readout svg{color:#878aa4;width:19px;height:19px;stroke-width:2}
+#time,#moves{font:600 20px/1 Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.025em}
+#time small{font-size:.77em;color:#777b93}
+#steps{gap:8px;padding:0 15px 0 19px;min-width:89px}
+.unit{font-size:14px;color:var(--muted);margin-left:-3px;font-weight:500}
+.divider{height:22px;width:1px;background:var(--edge);flex:none}
+#orders{position:absolute;left:0;top:calc(100% + 10px);width:100%;padding:17px;border-radius:19px;box-shadow:0 14px 48px #25165320;background:white}
+#orders .row{justify-content:space-between;margin-bottom:13px;padding:0 3px}
+#orders small{color:var(--muted)}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#grid button{height:43px;border-radius:11px;background:#f5f6fb;font-size:16px}
+#grid button:hover{color:var(--purple);background:#ede8ff}
+#grid button[aria-pressed=true]{color:white;background:var(--purple)}
+#rail{display:flex;position:absolute;right:var(--side);top:48%;transform:translateY(-50%);gap:12px;flex-direction:column;align-items:center}
+#zoom{border-radius:15px;display:flex;flex-direction:column;align-items:center;overflow:hidden}
+#zoom .divider{width:23px;height:1px}
+#zoom button{border-radius:0;width:43px;height:45px}
+#zoom svg{width:18px}
+#homeM{display:none}
+footer{position:absolute;left:50%;transform:translateX(-50%);bottom:var(--bottom);display:flex;flex-direction:column;align-items:center;gap:21px;white-space:nowrap;pointer-events:none}
+.dock{padding:9px;gap:4px;border-radius:23px;box-shadow:0 12px 34px #49349210,0 3px 6px #54439808;pointer-events:auto}
+.dock button{height:50px;border-radius:15px;padding:0 19px;font-size:15px}
+.dock .divider{margin:0 6px}
+button.primary{background:linear-gradient(115deg,#7957fb,#603be5);box-shadow:0 4px 9px #6644f52b,inset 0 1px #ffffff36;color:white}
+button.primary:hover:enabled{background:#5930df;color:white;box-shadow:0 5px 12px #6644f548}
+#shuffle{min-width:128px;font-size:16px;gap:11px}
+.guide{gap:18px;color:#767a94;font-size:13px;letter-spacing:.015em}
+.guide span{gap:7px}
+.guide svg{width:17px;height:17px;stroke-width:1.7}
+.guide i{width:3px;height:3px;border-radius:50%;background:#b1b3c9}
+.touch{display:none}
+#notice{position:absolute;top:calc(var(--top) + 78px);left:50%;transform:translateX(-50%) translateY(-6px);background:#2b2944ec;color:white;pointer-events:none;opacity:0;border-radius:24px;padding:9px 20px;font-size:14px;white-space:nowrap;transition:opacity .18s,transform .18s}
+#notice.show{opacity:1;transform:translateX(-50%)}
+dialog{width:min(405px,calc(100% - 32px));max-height:90%;border:none;border-radius:24px;padding:25px;box-shadow:0 24px 90px #25205040;color:var(--ink);overscroll-behavior:contain}
+dialog::backdrop{background:#2c294c45;backdrop-filter:blur(5px)}
+dialog h2{margin:0;font-size:20px}
+dialog .row{justify-content:space-between;margin-bottom:20px}
+.close{width:34px;height:34px;background:#f5f5fb;border-radius:50%}
+.close svg{width:18px}
+.tip{display:flex;align-items:flex-start;gap:14px;margin:18px 0}
+.tip>svg{color:var(--purple);width:40px;height:40px;background:#f1edff;padding:9px;border-radius:12px}
+p{font-size:14px;color:#73758b;line-height:1.65;margin:4px 0 0}
+dialog .primary{width:100%;height:45px;border-radius:13px;margin-top:7px}
+@media(pointer:coarse),(max-width:740px){.touch{display:inline}.mouse{display:none}}
+@media(max-width:900px){:root{--side:20px}.tools{gap:7px}.brand{font-size:19px;gap:8px}.brand svg{width:34px}.readout{padding:0 15px}.square{width:40px;height:40px;border-radius:13px}#steps{padding:0 10px;min-width:76px}}
+@media(max-width:740px) and (orientation:portrait){
+:root{--side:16px;--top:max(15px,env(safe-area-inset-top));--bottom:max(22px,env(safe-area-inset-bottom))}
+header{height:42px}.tools{gap:6px}.square{width:37px;height:37px;border-radius:12px}.square svg{width:19px;height:19px}
+.stats{top:62px;height:53px;padding:6px;border-radius:17px;max-width:calc(100vw - 20px)}
+#choose{min-width:92px;height:39px;font-size:15px;padding:0 10px;gap:7px}
+.readout{padding:0 14px;gap:7px}#time,#moves{font-size:18px}#steps{min-width:70px;gap:7px}
+#rail{display:none}#homeM{display:inline-flex}
+footer{gap:18px;width:100%}.dock{padding:7px;gap:1px;border-radius:19px;width:min(94%,414px);justify-content:space-between}
+.dock button{flex:1;padding:0 4px;font-size:14px;gap:5px;height:47px;border-radius:13px}
+.dock svg{width:18px}#shuffle{min-width:0;flex:1.22;gap:6px;font-size:15px}.dock .divider{margin:0 4px}
+.guide{gap:9px;font-size:12px}.guide span{gap:4px}.guide svg{width:15px}
+#notice{top:calc(var(--top) + 129px)}
+}
+@media(max-width:365px) and (orientation:portrait){
+:root{--side:10px}.brand{font-size:17px;gap:5px}.brand svg{width:30px}.tools{gap:4px}.square{width:35px;height:35px}
+.readout{padding:0 9px}.readout svg{width:16px}#steps{min-width:61px;padding:0 6px}#steps svg{display:none}
+.guide{gap:7px;font-size:11px}.dock button{gap:3px;font-size:13px}
+}
+@media(max-height:660px) and (orientation:landscape),(max-width:740px) and (orientation:landscape){
+:root{--top:12px;--bottom:12px;--side:max(14px,env(safe-area-inset-left),env(safe-area-inset-right))}
+header{height:44px}.square{height:36px;width:36px;border-radius:11px}.brand{font-size:17px;gap:6px}.brand svg{width:30px}
+.stats{height:44px;border-radius:14px;padding:5px}#choose{min-width:76px;height:33px;gap:5px;font-size:14px;padding:0 7px;border-radius:10px}
+.readout{padding:0 12px;gap:7px}#time,#moves{font-size:17px}#steps{min-width:64px;padding:0 7px}
+.dock{padding:6px;gap:2px;border-radius:17px}.dock button{font-size:14px;padding:0 13px;height:39px;border-radius:12px;gap:6px}#shuffle{min-width:93px;font-size:14px}.guide{display:none}
+#zoom button{width:35px;height:36px}#rail{gap:7px;top:50%}#orders{max-height:calc(100dvh - 74px);overflow:auto}#grid button{height:35px}
+#notice{top:60px}
+}
+@media(max-width:680px) and (orientation:landscape){.brand span,#steps svg,#choose svg:first-child{display:none}.stats{left:45%}.tools{gap:4px}.readout{padding:0 8px}#steps{min-width:43px}.square{width:33px}#choose{min-width:60px}.dock button{padding:0 9px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#learning{display:flex;gap:3px;align-items:center}
+#learning button{padding:0 14px}
+#learning svg{color:var(--purple)}
+#learning button[aria-pressed=true]{background:#eeeaff;color:#5b36dc}
+#learning button:disabled svg{color:inherit}
+#coach{width:max-content;position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:11px;padding:7px 9px 7px 13px;min-height:54px;border-radius:17px;white-space:nowrap;max-width:calc(100vw - 18px);font-size:14px;overflow:hidden}
+#cue{font:700 20px/1.2 ui-monospace,monospace;color:var(--purple);min-width:25px;text-align:center}
+#cueBody{display:grid;gap:1px;flex:1;min-width:0}
+#cueBody>*{text-overflow:ellipsis;overflow:hidden}
+#cueText{font-weight:600}
+#cueNote{font-size:12px;color:var(--muted)}
+#coach button{height:35px;border-radius:11px;padding:0 12px;font-size:14px}
+#coach #end{padding:0;width:32px;flex:none}
+#coach #speed{font-size:13px;color:#603be1;background:#f1edff;min-width:54px}
+#track{position:absolute;bottom:0;left:0;height:3px;background:#8260ff}
+#coach.playing{width:435px}
+#formulas{width:min(560px,calc(100% - 24px));padding:0;max-height:min(88dvh,790px)}
+#formulas .row{position:sticky;top:0;background:white;z-index:2;padding:19px 22px 14px;margin:0;border-bottom:1px solid #ededf6}
+#formulas h2{font-size:19px}
+#book{padding:16px 22px 22px}
+#legend{display:flex;gap:6px;justify-content:space-between}
+#legend span{font-size:13px;font-weight:600;background:#f5f5fb;flex:1;border-radius:9px;line-height:32px;text-align:center}
+#book p{font-size:13px;margin:8px 0}
+#book .entry{border-top:1px solid #e9e9f4;margin-top:14px;padding-top:14px}
+.entry>div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.entry b{flex:1;font-size:15px}
+.entry button{border-radius:10px;color:#6741e5;background:#eeeaff;padding:7px 12px;font-size:13px}
+.entry button:hover{background:#ded7ff}
+.entry code{font:600 15px/1.65 ui-monospace,Consolas,monospace;color:#5f3bd3;display:block;user-select:text;-webkit-user-select:text;background:#f7f6fe;padding:8px 12px;border-radius:10px}
+#notice{z-index:6}
+body.coaching #notice{top:var(--top)}
+header{z-index:5}
+@media(min-width:861px){.dock button{padding:0 14px}#shuffle{min-width:109px}}
+@media(max-width:860px) and (orientation:portrait){
+  footer{gap:13px;width:100%}
+  .dock{width:min(94%,440px);padding:7px;flex-wrap:wrap;gap:2px;justify-content:space-between}
+  .dock button{flex:1;gap:5px;font-size:14px;height:43px;padding:0 4px}
+  #learning{order:-1;flex-basis:100%;padding-bottom:5px;border-bottom:1px solid var(--edge);margin-bottom:4px}
+  #learning button{padding:0 2px;height:38px;gap:6px}
+  #learning svg{width:18px}
+  #split{display:none}
+  .dock .divider{margin:0 3px}
+  #shuffle{min-width:0;flex:1.2}
+}
+@media(max-width:520px){
+  #coach{gap:6px;font-size:13px;padding:5px 7px 5px 9px;min-height:49px;border-radius:14px}
+  #coach #speed{min-width:39px;padding:0 6px}
+  #coach button{padding:0 8px;height:34px;font-size:13px}
+  #cueNote{font-size:11px}
+  #cue{font-size:17px}
+  #book{padding:14px}
+  #formulas .row{padding:14px}
+  #legend{gap:4px}
+  .entry button{padding:7px 9px}
+  .entry b{font-size:14px}
+}
+@media(max-width:860px) and (orientation:landscape),(max-height:660px) and (orientation:landscape){
+  .dock{gap:1px;max-width:98vw}
+  .dock button,#learning button{padding:0 9px;font-size:13px;gap:5px}
+  .dock svg{width:17px}
+  #shuffle{min-width:77px}
+  .dock .divider{margin:0 4px}
+  #coach{min-height:42px;padding:4px 6px 4px 10px;gap:8px;font-size:13px}
+  #coach button{height:32px}
+}
+@media(max-width:695px) and (orientation:landscape){
+  .dock button,#learning button{padding:0 6px}
+  #undo,#redo,#reset{font-size:0;gap:0;width:35px}
+  #shuffle{min-width:62px}
+  .dock .divider{margin:0 1px}
+}
+@media(max-width:550px) and (orientation:landscape){#learning svg{display:none}.dock button,#learning button{font-size:12px;padding:0 4px}#undo,#redo,#reset{width:26px}}
+@media(max-height:625px) and (orientation:portrait){footer{gap:8px}.guide{display:none}}
+
+#speed{appearance:auto;border:0;border-radius:10px;font:600 14px Arial;height:34px;cursor:pointer;padding:0 3px}
+#coach #speed{min-width:0;width:62px}
+@media(max-width:455px){#coach #speed{width:54px;padding:0}#coach.playing #cueText{font-size:12px}#coach.playing{gap:4px}}
+@media(max-width:369px){#coach.playing #cueText{font-size:11px}#coach.playing #end{width:23px}#coach.playing #pause{padding:0 5px}#coach.playing #cue{font-size:14px}}
+#langBox{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 11px;border-radius:14px;color:#484963;font-size:13px;font-weight:600}
+#langBox svg{width:18px;height:18px}
+#langBox svg:last-of-type{width:13px}
+#langBox:focus-within{outline:2px solid var(--purple)}
+#language{position:absolute;inset:0;height:100%;width:100%;opacity:0;cursor:pointer;font:16px sans-serif}
+#notice{max-width:94vw;text-align:center;white-space:normal;width:max-content}
+#coach.playing{width:480px}
+#coach.playing #cueNote{display:flex;gap:6px}
+#cueNote span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#cueNote b{font-weight:500;flex:none;color:var(--purple);font-variant-numeric:tabular-nums}
+html:lang(en) .unit{font-size:12px}
+html:lang(en) #legend,html:lang(ko) #legend{display:grid;grid-template-columns:repeat(3,1fr)}
+html:lang(en) .entry button{padding:7px 10px}
+html:lang(ja) .brand{font-size:19px;letter-spacing:0}
+@media(max-width:1050px){
+  #langBox{width:44px;padding:0}#langLabel,#langBox svg:last-of-type{display:none}
+  .tools{gap:6px}
+}
+@media(max-width:940px){
+  #langBox{height:40px;width:40px;border-radius:13px}
+  .tools .square{width:40px;height:40px}
+  .brand{font-size:18px!important;gap:6px}
+  .stats{left:48%}
+  .readout{padding:0 11px}
+  #steps{min-width:68px;padding:0 8px}
+  #steps svg{display:none}
+  #choose{min-width:86px}
+  .dock button,#learning button{padding:0 9px}
+}
+@media(min-width:741px) and (max-width:840px){
+  #choose svg:first-child{display:none}
+  .tools .square,#langBox{width:36px;height:36px}
+  .brand{font-size:16px!important}
+}
+@media(max-width:740px) and (orientation:portrait){
+  #langBox,.tools .square{width:36px;height:36px;border-radius:12px}
+  .tools{gap:5px}
+  .stats{left:50%}
+  .dock button,#learning button{padding:0 2px}
+  html:not(:lang(zh)) .dock button{font-size:13px;gap:4px}
+  html:not(:lang(zh)) #shuffle{font-size:13px}
+  html:not(:lang(zh)) .guide{font-size:11px;gap:6px}
+  html:not(:lang(zh)) .guide svg{display:none}
+  html:lang(ko) .dock #undo,html:lang(ko) .dock #redo{font-size:12px}
+}
+@media(max-width:410px) and (orientation:portrait){
+  .brand{font-size:16px!important}
+  html:lang(ja) .brand{font-size:14px!important}
+  .brand svg{width:29px}
+  #langBox,.tools .square{width:33px;height:34px}
+  .tools{gap:4px}
+  #coach.playing #cueText{white-space:normal;line-height:1.28}
+  #coach.playing{min-height:58px}
+  html:not(:lang(zh)) .dock button{font-size:12px}
+  html:lang(ko) #undo svg,html:lang(ko) #redo svg,html:lang(ja) #reset svg{display:none}
+  #coach #speed{width:51px;font-size:12px}
+  #coach #pause{padding:0 7px;font-size:12px}
+}
+@media(max-width:360px) and (orientation:portrait){
+  #langBox,.tools .square{width:31px;height:32px}
+  .brand{font-size:14px!important}
+  .brand svg{width:25px}
+  html:lang(ja) .brand{font-size:12px!important}
+  html:not(:lang(zh)) #learning svg,html:not(:lang(zh)) #shuffle svg{display:none}
+  html:not(:lang(zh)) .guide{font-size:10px;letter-spacing:0}
+  #coach #cueText{white-space:normal}
+  #coach #cueNote{font-size:10px}
+  #choose svg:first-child{display:none}
+  #choose{min-width:62px}
+}
+@media(max-height:660px) and (orientation:landscape),(max-width:740px) and (orientation:landscape){
+  #langBox,.tools .square{width:34px;height:34px;border-radius:11px}
+  .tools{gap:4px}
+  .stats{left:47%}
+  .brand{font-size:16px!important}
+  .dock button,#learning button{padding:0 6px}
+}
+@media(max-width:700px) and (orientation:landscape){
+  .brand span{display:none}#langBox,.tools .square{width:31px;height:32px}
+  .stats{left:40%}#choose{min-width:58px;padding:0 4px}.readout{padding:0 6px}
+  #steps{min-width:40px;padding:0 5px}
+  #choose svg:first-child{display:none}
+  #undo,#redo,#reset{font-size:0;gap:0;width:33px}
+}
+@media(max-width:550px) and (orientation:landscape){
+  .stats{left:36%}#time,#moves{font-size:14px}#steps .unit,.readout svg{display:none}
+  .dock button,#learning button{padding:0 4px}
+}
+#win{text-align:center;width:min(386px,calc(100% - 28px));padding:22px 24px 24px;background:linear-gradient(#f6f3ff,white 52%)}
+#win[open]{animation:celebrate .28s ease-out}
+@keyframes celebrate{from{opacity:0;transform:translateY(10px) scale(.96)}}
+#win .close{position:absolute;top:14px;right:14px;color:#656582;background:#ffffffdf}
+#cup{display:block;width:160px;height:98px;stroke:none;margin:0 auto 9px}
+#winTitle{font-size:24px;letter-spacing:-.01em;line-height:1.3}
+#winMode{font-size:14px;margin-top:6px}
+.results,.winActions{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+.results{padding:16px 0;background:#f6f6fc;border-radius:16px;margin:20px 0}
+.results div+div{border-left:1px solid var(--edge)}
+.results span{color:var(--muted);font-size:13px}
+.results strong{display:block;font:600 21px/1.2 Arial,sans-serif;font-variant-numeric:tabular-nums;margin-top:4px}
+.winActions{gap:10px}
+.winActions button{height:45px;margin:0;border-radius:13px;font-size:14px}
+.winActions .closeHelp{color:#5c3acb;background:#f0edff}
+@media(max-width:360px),(max-height:440px){#win{padding:14px 16px}#winTitle{font-size:20px}.results{padding:10px 0;margin:12px 0}.results strong{font-size:18px}#cup{height:69px;margin-bottom:4px}}
+@media(max-height:320px){#cup{display:none}}
+@media(prefers-reduced-motion:reduce){#win[open]{animation:none}}
+#welcome{width:min(380px,calc(100% - 32px));padding:27px 26px 28px;background:linear-gradient(#f6f5ff,#fff 40%);border:1px solid #ffffffd9;max-height:calc(100% - 24px);text-align:center}
+#welcome::backdrop{background:rgba(48,45,89,.17);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.welcomeLogo svg{margin:auto;height:67px;width:64px;filter:drop-shadow(0 5px 5px #4e459622)}
+#welcomeTitle{margin:13px 0 21px;line-height:1.3;font-size:23px}
+.choices{display:grid;gap:10px}
+.choices button{min-height:55px;border-radius:14px;border:1px solid #e5e6f0;justify-content:flex-start;gap:14px;padding:7px 16px 7px 10px;font-size:16px;background:#fff}
+.choices button span{font:700 12px/1 Arial,sans-serif;letter-spacing:.04em;border-radius:10px;display:grid;place-items:center;background:#f1edff;color:#6745df;width:36px;height:36px}
+.choices button svg{margin-left:auto;color:#898ba6;width:17px;transform:rotate(-90deg)}
+.choices button:is(:hover,:focus-visible){background:#f6f4ff;border-color:#9072fc;color:#603adc;outline:none}
+.choices button:is(:hover,:focus-visible) span{background:#6948ed;color:white}
+.choices button:is(:hover,:focus-visible) svg{color:#6948ed}
+@media(max-height:500px){
+  #welcome{width:min(444px,calc(100% - 24px));padding:14px 18px 18px}
+  #welcomeTitle{margin:7px 0 13px;font-size:20px}
+  .welcomeLogo svg{width:44px;height:48px}
+  .choices{grid-template-columns:1fr 1fr;gap:8px}
+  .choices button{min-height:46px;padding:5px 8px;gap:8px;font-size:15px}
+  .choices button span{width:29px;height:30px;font-size:11px}
+}
+@media(max-width:350px) and (max-height:500px){.choices button svg{display:none}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16.5 9.5l5 5m0-5-5 5"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+<symbol id="contract" viewBox="0 0 24 24"><path d="M9 4v5H4m11-5v5h5m0 6h-5v5M4 15h5v5"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9a2.86 2.86 0 1 1 4.4 2.55C12.35 12.36 12 12.8 12 14m0 3h.01" stroke-width="2"/></symbol>
+<symbol id="gridIcon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18m6-18v18" stroke-width="1.5"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="timer" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8.2"/><path d="M10 2h4m-2 0v3m6 2 1.7-1.7M12 14l3-4"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zm0 5 10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+<symbol id="minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="m4.5 8 7.5-4.5L19.5 8v8L12 20.5 4.5 16zM5 8l7 4 7-4m-7 4v8"/><path d="M2 5V2h3m14 0h3v3m0 14v3h-3M5 22H2v-3" stroke-width="1.6"/></symbol>
+<symbol id="mix" viewBox="0 0 24 24"><path d="M3 6h2.4c4.8 0 8 12 13 12H22m-4-4 4 4-4 4M3 18h2.4c2.1 0 3.45-2 4.7-3.5m4-5c1.6-2 2.6-3.5 4.3-3.5H22m-4-4 4 4-4 4" stroke-width="2.15"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="m9 5-6 6 6 6M3 11h10q7 0 7 8"/></symbol>
+<symbol id="redoIcon" viewBox="0 0 24 24"><path d="m15 5 6 6-6 6m6-6H11q-7 0-7 8"/></symbol>
+<symbol id="resetIcon" viewBox="0 0 24 24"><path d="M3.5 10A8.6 8.6 0 1 1 5 17M3.5 4.5V10H9"/></symbol>
+<symbol id="hand" viewBox="0 0 24 24"><path d="M8 12V4a2 2 0 0 1 4 0v6-2a1.8 1.8 0 0 1 3.6 0v3-1.3a1.8 1.8 0 0 1 3.6 0V12a1.6 1.6 0 0 1 3.2 0v3q0 7-6 7h-4q-3 0-5.5-3.5L2.3 13a1.8 1.8 0 0 1 2.7-2.4l3 3"/></symbol>
+<symbol id="orbit" viewBox="0 0 24 24"><path d="M4.4 16.8A10 5.5 0 1 1 12 19m-4.7-6.8v5.2H2"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="wheel" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></symbol>
+<symbol id="magnify" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="M16 16l5 5M7.5 10.5h6m-3-3v6"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+</defs></svg>
+<canvas id="stage" aria-label="3D 魔方，拖动色块转层，拖动背景旋转视角">请使用支持 Canvas 的浏览器</canvas>
+<header>
+<div class="brand"><svg viewBox="0 0 40 44" aria-hidden="true"><path fill="#9074ff" d="M18.5 1.5q1.5-.85 3 0l16 9.2L20 20.8 2.5 10.7z"/><path fill="#7251f6" d="M1.5 12.6 19 22.7v20L3 33.5q-1.5-.9-1.5-2.6z"/><path fill="#5030c9" d="M38.5 12.6 21 22.7v20l16-9.2q1.5-.9 1.5-2.6z"/><path d="m10 6 18.7 10.8v22M30 6 11.2 16.8v22M0 22l20 11.5L40 22" stroke="#f7f7ff" stroke-width="2.15"/></svg><span>魔方空间</span></div>
+<div class="stats glass">
+<button id="choose" aria-expanded="false" aria-controls="orders" title="切换魔方阶数"><svg><use href="#gridIcon"/></svg><span id="size">3 阶</span><svg><use href="#down"/></svg></button>
+<div class="readout" title="用时"><svg><use href="#timer"/></svg><span id="time">00:00<small>.00</small></span></div>
+<div class="divider"></div>
+<div class="readout" id="steps" title="当前步数"><svg><use href="#layers"/></svg><span id="moves">0</span><span class="unit">步</span></div>
+<div id="orders" class="glass" hidden><div class="row"><b>选择阶数</b><small>2 – 20 阶</small></div><div id="grid"></div></div>
+</div>
+<div class="tools">
+<label id="langBox" class="glass" title="语言"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M3 12h18"/></svg><span id="langLabel">中文</span><svg><use href="#down"/></svg><select id="language" aria-label="语言"><option value="zh-CN" lang="zh-CN">中文</option><option value="en" lang="en">English</option><option value="ja" lang="ja">日本語</option><option value="ko" lang="ko">한국어</option></select></label>
+
+<button class="glass square" id="homeM" title="视角复位"><svg><use href="#home"/></svg></button>
+<button class="glass square" id="audio" title="关闭音效"><svg><use href="#volume"/></svg></button>
+<button class="glass square" id="full" title="全屏"><svg><use href="#expand"/></svg></button>
+<button class="glass square" id="info" title="操作说明"><svg><use href="#help"/></svg></button>
+</div>
+</header>
+<aside id="rail">
+<div id="zoom" class="glass"><button class="square" id="zin" title="放大"><svg><use href="#plus"/></svg></button><div class="divider"></div><button class="square" id="zout" title="缩小"><svg><use href="#minus"/></svg></button></div>
+<button class="square glass" id="homeD" title="视角复位"><svg><use href="#home"/></svg></button>
+</aside>
+<div id="coach" class="glass" hidden>
+  <span id="cue"></span>
+  <div id="cueBody"><span id="cueText"></span><span id="cueNote"></span></div>
+  <select id="speed" aria-label="播放速度" title="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+  <button id="one" class="primary">转一步</button>
+  <button id="pause" class="primary">暂停</button>
+  <button id="end" title="退出模式" aria-label="退出模式"><svg><use href="#close"/></svg></button>
+  <div id="track"></div>
+</div>
+<dialog id="formulas">
+  <div class="row"><h2 id="bookTitle">魔方公式</h2><button class="close" title="关闭"><svg><use href="#close"/></svg></button></div>
+  <div id="book">
+    <div id="legend"><span>R 右</span><span>L 左</span><span>U 上</span><span>D 下</span><span>F 前</span><span>B 后</span></div>
+    <p>以复位视角为准，蓝色初始面朝前、黄色在上。正对该面看，字母表示顺时针 90°，加 ′ 表示逆时针，末尾的 2 表示 180°。</p>
+    <p id="deepNote"></p>
+    <p>演示会转动当前魔方。点「逆演示」可按相反顺序转回。每次单层转动 90° 计为一步。</p>
+    <div id="library"></div>
+  </div>
+</dialog>
+<footer>
+<div class="dock glass">
+<button class="primary" id="shuffle"><svg><use href="#mix"/></svg>打乱</button>
+<div class="divider"></div>
+<div id="learning">
+<button id="hint" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 18h6m-5 3h4M9 15c0-2-4-3.2-4-7a7 7 0 0 1 14 0c0 3.8-4 5-4 7zM12 15v-4l-2-2m2 2 2-2"/></svg>帮助模式</button>
+<button id="openBook"><svg viewBox="0 0 24 24"><path d="M12 6C9 4 6 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-4-1-7 0-10 2zm0 0v15"/></svg>魔方公式</button>
+<button id="auto" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m10 8 6 4-6 4z" fill="currentColor" stroke-width="1"/></svg>自动模式</button>
+</div>
+<div id="split" class="divider"></div>
+<button id="undo" disabled title="撤销 (Ctrl+Z)"><svg><use href="#back"/></svg>撤销</button>
+<button id="redo" disabled title="重做 (Ctrl+Y)"><svg><use href="#redoIcon"/></svg>重做</button>
+<div class="divider"></div>
+<button id="reset"><svg><use href="#resetIcon"/></svg>重置</button>
+</div>
+<div class="guide">
+<span><svg><use href="#hand"/></svg>拖动色块转层</span><i></i>
+<span><svg><use href="#orbit"/></svg>拖动空白旋转视角</span><i></i>
+<span><svg class="mouse"><use href="#wheel"/></svg><svg class="touch"><use href="#magnify"/></svg><b class="mouse" style="font-weight:inherit">滚轮缩放</b><b class="touch" style="font-weight:inherit">双指缩放</b></span>
+</div>
+</footer>
+<div id="notice" role="status"></div>
+<dialog id="welcome" aria-labelledby="welcomeTitle" closedby="none">
+  <div class="welcomeLogo" aria-hidden="true">
+    <svg viewBox="0 0 72 76" fill="none">
+      <path d="M36 3 68 21 36 39 4 21Z" fill="#ffda40"/>
+      <path d="M4 21 36 39V74L4 56Z" fill="#3886ff"/>
+      <path d="M68 21 36 39V74L68 56Z" fill="#ff5261"/>
+      <path d="M36 3 68 21V56L36 74 4 56V21ZM4 21 36 39 68 21M36 39V74M20 12 52 30V65M52 12 20 30V65M4 38.5 36 56.5 68 38.5" stroke="#292947" stroke-width="3.5" fill="none"/>
+    </svg>
+  </div>
+  <h2 id="welcomeTitle">选择语言</h2>
+  <div class="choices">
+    <button type="button" lang="zh-CN"><span aria-hidden="true">ZH</span>中文<svg aria-hidden="true"><use href="#down"/></svg></button>
+    <button type="button" lang="en"><span aria-hidden="true">EN</span>English<svg aria-hidden="true"><use href="#down"/></svg></button>
+    <button type="button" lang="ja"><span aria-hidden="true">JA</span>日本語<svg aria-hidden="true"><use href="#down"/></svg></button>
+    <button type="button" lang="ko"><span aria-hidden="true">KO</span>한국어<svg aria-hidden="true"><use href="#down"/></svg></button>
+  </div>
+</dialog>
+<dialog id="win" aria-labelledby="winTitle" aria-describedby="winMode">
+  <button class="close" title="关闭" aria-label="关闭"><svg><use href="#close"/></svg></button>
+  <svg id="cup" aria-hidden="true" viewBox="0 0 168 102">
+    <defs>
+      <linearGradient id="gold" x1="0" x2="1" y1=".2" y2=".7"><stop stop-color="#fff2a8"/><stop offset=".37" stop-color="#ffcd4e"/><stop offset="1" stop-color="#fa9214"/></linearGradient>
+    </defs>
+    <circle cx="84" cy="50" r="47" fill="#efeaff"/>
+    <g stroke-width="4"><path d="M24 45l-6-4m123 32 6 5M46 13l-4-6" stroke="#8964ff"/><path d="M30 74l-4 6m122-45 5-6" stroke="#ffad34"/><path d="M128 13l4-6M12 64l6-2" stroke="#32c6af"/></g>
+    <path fill="#9567ff" d="m137 43 3 8 8 3-8 3-3 8-3-8-8-3 8-3zM31 16l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>
+    <path d="M59 28H45c0 19 6 26 21 26m43-26h14c0 19-6 26-21 26" stroke="#f5a529" stroke-width="6"/>
+    <path d="M80 61h8v10q0 7 10 8v4H70v-4q10-1 10-8Z" fill="#e7941f"/>
+    <path fill="url(#gold)" d="M56 22h56c-1 28-8 44-28 44S57 50 56 22"/>
+    <rect fill="#ffce4e" x="52" y="17" width="64" height="7" rx="3.5"/>
+    <path fill="#fffbe6" d="m84 29 4 8.5 9 1.1-6.5 6.4 1.5 9-8-4.4-8 4.4 1.5-9-6.5-6.4 9-1.1z"/>
+    <rect x="64" y="80" width="40" height="10" rx="4" fill="#6547d3"/>
+  </svg>
+  <h2 id="winTitle">恭喜复原！</h2>
+  <p id="winMode"></p>
+  <div class="results">
+    <div><span>总步数</span><strong id="winMoves"></strong></div>
+    <div><span>用时</span><strong id="winTime"></strong></div>
+  </div>
+  <div class="winActions"><button class="closeHelp" autofocus>查看魔方</button><button class="primary" id="again">再来一局</button></div>
+</dialog>
+<dialog id="helpBox">
+<div class="row"><h2>操作说明</h2><button class="close" title="关闭"><svg><use href="#close"/></svg></button></div>
+<div class="tip"><svg><use href="#hand"/></svg><div><b>转动任意一层</b><p>按住色块，沿所在面的行或列滑动。松开后转动 90°。轻轻拖回起点可取消。</p></div></div>
+<div class="tip"><svg><use href="#orbit"/></svg><div><b>查看六个面</b><p>拖动空白处，或按住鼠标右键拖动。双击空白处或点击方框内的魔方图标可复位视角。</p></div></div>
+<div class="tip"><svg><use href="#magnify"/></svg><div><b>放大与平移</b><p>滚轮或双指缩放。放大后用双指平移，电脑上按住 Shift 拖动即可平移。</p></div></div>
+<div class="tip"><svg><use href="#back"/></svg><div><b>撤销与重做</b><p>每个阶数可撤销最近 10 步。撤销后转动新的一步，会清空可重做的记录。</p></div></div>
+<div class="tip"><svg><use href="#timer"/></svg><div><b>计时挑战</b><p>打乱后第一步开始计时，六面复原时停止。切换阶数会在本页保留各阶进度。重置会清空当前阶的进度。</p></div></div>
+<div class="tip"><svg><use href="#layers"/></svg><div><b>提示与自动复原</b><p>打开帮助模式，沿紫色箭头滑动高亮层，或点「转一步」。自动模式会先标出方向，每转一层再停顿一下。提示与自动模式会反向执行本局的打乱及操作记录，合并部分重复转动，不保证步数最少。已复原时点自动模式会先打乱再演示。</p></div></div>
+<div class="tip"><svg><use href="#gridIcon"/></svg><div><b>公式演示</b><p>打开当前阶数的公式表，选择演示或逆演示。可调整速度、暂停和退出。退出会保留已完成的步骤。</p></div></div>
+<button class="primary closeHelp">知道了</button>
+</dialog>
+<dialog id="confirmBox"><div class="row"><h2 id="confirmTitle">重置魔方？</h2><button class="close" title="取消"><svg><use href="#close"/></svg></button></div><p id="confirmText"></p><button id="confirm" class="primary" style="margin-top:22px">确定</button></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),canvas=$('stage'),ctx=canvas.getContext('2d');
+const PI=Math.PI, Q=PI/2, D=9.6;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+  scale=(v,k)=>v.map(x=>x*k), add=(v,w)=>v.map((x,i)=>x+w[i]),
+  cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+  unit=v=>scale(v,1/Math.hypot(...v)),axis=(a,s=1)=>[0,1,2].map(i=>i===a?s:0),
+  transpose=m=>m.map((_,i)=>m.map(r=>r[i])), transform=(m,v)=>m.map(r=>dot(r,v)),
+  mul=(m,n)=>transpose(transpose(n).map(v=>transform(m,v)));
+function rotation(a,t){
+  let b=(a+1)%3,c=(a+2)%3,m=[axis(0),axis(1),axis(2)];
+  m[b][b]=m[c][c]=Math.cos(t); m[b][c]=-Math.sin(t); m[c][b]=-m[b][c]; return m;
+}
+function orbit(dx,dy){
+  const k=1.22/Math.max(90,Math.min(base*1.25,Math.min(W,H)*.33));
+  const m=mul(rotation(0,dy*k),mul(rotation(1,dx*k),view));
+  const z=unit(m[2]),x=unit(cross(m[1],z));view=[x,cross(z,x),z];
+}
+const home=()=>mul(rotation(0,.497),rotation(1,-.68));
+let W,H,dpr,base,midX,midY,focal,ox,oy,zoom=1,panX=0,panY=0,view=home(),N=3;
+let board,turn=null,anim=null,intent=null,sequence=[],frame=0,toastTimer;
+const boards=new Map(), reduced=matchMedia('(prefers-reduced-motion:reduce)');
+/* Facelets use integer cell coordinates and a signed outward normal.
+   Turns permute both exactly, independent of the camera and easing. */
+const UNDO_LIMIT=10;
+function fresh(n){
+  const stickers=[];
+  for(let a=0;a<3;a++)for(let s of [1,-1])for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+    let p=[0,0,0];p[a]=s>0?n-1:0;p[(a+1)%3]=i;p[(a+2)%3]=j;
+    stickers.push({p,a,s,color:a*2+(s<0?1:0)});
+  }
+  return {stickers,path:[],history:[],redo:[],moves:0,elapsed:0,start:null,done:false};
+}
+function apply({a,l,d}){
+  record(a,l,d);
+  const b=(a+1)%3,c=(a+2)%3;
+  for(const t of board.stickers){
+    if(t.p[a]!==l)continue;
+    const u=t.p[b],v=t.p[c];
+    t.p[b]=d===1?N-1-v:v;t.p[c]=d===1?u:N-1-u;
+    if(t.a===b){t.a=c;t.s*=d}else if(t.a===c){t.a=b;t.s*=-d}
+  }
+}
+function solved(){
+  const seen=[];
+  for(const t of board.stickers){
+    const k=t.a*2+(t.s<0?1:0);
+    if(seen[k]===undefined)seen[k]=t.color;else if(seen[k]!==t.color)return false;
+  }
+  return true;
+}
+function randomTurns(){
+  let arr=[],last=-1;
+  for(let i=0;i<(N===2?13:Math.max(25,5*N*N/2));i++){
+    let a;do{a=Math.floor(Math.random()*3)}while(a===last);
+    arr.push({a,l:Math.floor(Math.random()*N),d:Math.random()<.5?1:-1});last=a;
+  }
+  return arr;
+}
+/* Perspective projection. During a turn the cube is split into three
+   solid slabs, painted from the far side of the rotation axis forward. */
+function layout(){
+  W=canvas.clientWidth;H=canvas.clientHeight;dpr=Math.min(3,window.devicePixelRatio||1);
+  canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const statsBottom=document.querySelector('.stats').getBoundingClientRect().bottom;
+  $('coach').style.top=(statsBottom+(H<500?5:11))+'px';
+  const top=$('coach').hidden?statsBottom:$('coach').getBoundingClientRect().bottom,
+    bottom=document.querySelector('.dock').getBoundingClientRect().top,avail=bottom-top;
+  midX=W/2;midY=top+avail*.465;
+  base=Math.min(W*(W<741?.279:.241),avail*.246,239);
+  camera();requestDraw();
+}
+function camera(){
+  const limit=Math.max(0,(zoom-1)*base*1.45);
+  panX=clamp(panX,-limit,limit);panY=clamp(panY,-limit,limit);
+  focal=D*base*zoom;ox=midX+panX;oy=midY+panY;
+  $('zin').disabled=zoom>=4.5;$('zout').disabled=zoom<=.6;
+}
+function project(m,p){
+  const k=focal/(D-dot(m[2],p));
+  return [ox+dot(m[0],p)*k,oy-dot(m[1],p)*k];
+}
+function zoomAt(z,x=midX,y=midY,dx=0,dy=0){
+  z=clamp(z,.6,4.5);let f=z/zoom;
+  panX=(ox-x)*f+x-midX+dx;panY=(oy-y)*f+y-midY+dy;zoom=z;
+  camera();requestDraw();
+}
+function centerView(){view=home();panX=panY=0;zoom=1;camera();requestDraw()}
+function hit(x,y){
+  let eye=scale(view[2],D), ray=transform(transpose(view),[(x-ox)/focal,(oy-y)/focal,-1]);
+  for(let a=0;a<3;a++){
+    const s=Math.sign(eye[a]);if(Math.abs(eye[a])<=1||Math.abs(ray[a])<1e-7)continue;
+    const u=(s-eye[a])/ray[a];if(u<0)continue;
+    let p=add(eye,scale(ray,u));
+    if(p.some(v=>Math.abs(v)>1.000001))continue;
+    const tangents=[];
+    for(let i=0;i<3;i++)if(i!==a){
+      const v=axis(i),q=project(view,add(p,scale(v,.1))),dx=q[0]-x,dy=q[1]-y,r=Math.hypot(dx,dy);
+      let normal=cross(axis(a,s),v),ax=normal.findIndex(v=>v!==0);
+      tangents.push({x:dx/r,y:dy/r,a:ax,d:normal[ax],l:clamp(Math.floor((p[ax]+1)*N/2),0,N-1)});
+    }
+    tangents.cell={a,s,u:clamp(Math.floor((p[(a+1)%3]+1)*N/2),0,N-1),v:clamp(Math.floor((p[(a+2)%3]+1)*N/2),0,N-1)};
+    return tangents;
+  }
+  return null;
+}
+// Each row gives the lit edge, main tones, and bevel of one plastic color.
+const colors=[
+  ['#ffa398','#ff615a','#ff3942','#f62436','#be1228'],
+  ['#ffd093','#ffac51','#ff8429','#fc6315','#c7490e'],
+  ['#fff6a7','#ffe96a','#ffdb32','#ffc51a','#ed9b04'],
+  ['#ffffff','#ffffff','#f5f7ff','#e5e9f6','#c1c8d4'],
+  ['#76caff','#3895ff','#1565ee','#0b50dc','#093bb0'],
+  ['#81f7c0','#2ee799','#06c281','#05aa71','#017056']
+];
+function grad(x1,y1,x2,y2,list){
+  const g=ctx.createLinearGradient(x1,y1,x2,y2);
+  list.forEach((c,i)=>g.addColorStop(i/(list.length-1),c));return g;
+}
+function path(c,r){
+  let p=c[0],q=c[3];ctx.beginPath();
+  ctx.moveTo(p[0]+(q[0]-p[0])*r,p[1]+(q[1]-p[1])*r);
+  for(let i=0;i<4;i++){
+    p=c[i];q=c[(i+1)%4];
+    let x=p[0],y=p[1];
+    ctx.quadraticCurveTo(x,y,x+(q[0]-x)*r,y+(q[1]-y)*r);
+    ctx.lineTo(q[0]+(x-q[0])*r,q[1]+(y-q[1])*r);
+  }
+  ctx.closePath();
+}
+function face(m,a,s,depth){
+  let b=(a+1)%3,c=(a+2)%3;
+  const X=m[0],Y=m[1],Z=m[2],x=X[a]*depth,y=Y[a]*depth,z=D-Z[a]*depth;
+  function pt(u,v){
+    const k=focal/(z-Z[b]*u-Z[c]*v);
+    return [ox+k*(x+X[b]*u+X[c]*v),oy-k*(y+Y[b]*u+Y[c]*v)];
+  }
+  return (u,v,w,h)=>[pt(u,v),pt(w,v),pt(w,h),pt(u,h)];
+}
+function hull(points){
+  points.sort((p,q)=>p[0]-q[0]||p[1]-q[1]);
+  const turnLeft=(p,q,t)=>(q[0]-p[0])*(t[1]-p[1])-(q[1]-p[1])*(t[0]-p[0]);
+  function half(points){
+    let h=[];
+    for(const p of points){while(h.length>=2&&turnLeft(h[h.length-2],h[h.length-1],p)<=0)h.pop();h.push(p)}
+    h.pop();return h;
+  }
+  return half(points).concat(half(points.reverse()));
+}
+function slab(m,ax,lo,hi,list){
+  if(lo>=hi)return;
+  const cell=2/N, pix=cell*base*zoom, fine=pix>26, mid=pix>13;
+  let min=[-1,-1,-1],max=[1,1,1];min[ax]=lo*cell-1;max[ax]=hi*cell-1;
+  const pad=cell*.048,pts=[];
+  for(let i=0;i<8;i++)pts.push(project(m,min.map((v,j)=>(i&(1<<j))?max[j]-pad:v+pad)));
+  let outline=hull(pts);
+  ctx.beginPath();outline.forEach(([x,y])=>ctx.lineTo(x,y));ctx.closePath();
+  ctx.lineJoin='round';ctx.lineWidth=pix*.101;ctx.strokeStyle=ctx.fillStyle='#171825';ctx.stroke();ctx.fill();
+  const faces=[],light=[];
+  for(let a=0;a<3;a++){
+    let s=Math.sign(m[2][a]),depth=s===1?max[a]:min[a];
+    if((m[2][a]*D-depth)*s<=0||!s)continue;
+    let b=(a+1)%3,c=(a+2)%3,rect=face(m,a,s,depth);
+    let inset=cell*.009;
+    path(rect(min[b]+inset,min[c]+inset,max[b]-inset,max[c]-inset),.082*cell/Math.min(max[b]-min[b],max[c]-min[c]));
+    ctx.fillStyle=grad(ox,oy-base*zoom,ox,oy+base*zoom,['#393947','#191a29','#10101b']);ctx.fill();
+    if(s*depth<.9999)continue;
+    faces[a]={rect,s,b,c};light[a]=clamp(.045-.09*m[1][a]*s+.045*m[0][a]*s,0,.16);
+  }
+  const flat=colors.map(k=>grad(ox-.55*base*zoom,oy-1.42*base*zoom,ox+.55*base*zoom,oy+1.42*base*zoom,[k[1],k[2],k[3]]));
+  for(const t of list){
+    const f=faces[t.a];if(!f||f.s!==t.s)continue;
+    const u=t.p[f.b]*cell-1,v=t.p[f.c]*cell-1;
+    const quad=(inset)=>{let k=inset*cell;return f.rect(u+k,v+k,u+cell-k,v+cell-k)};
+    let rim=quad(.008),x=(rim[0][0]+rim[2][0])*.5,y=(rim[0][1]+rim[2][1])*.5;
+    if(x<-pix||x>W+pix||y<-pix||y>H+pix)continue;
+    const col=colors[t.color];
+    if(mid){
+      path(rim,.125);
+      ctx.fillStyle=fine?grad(x-pix*.14,y-pix*.52,x+pix*.13,y+pix*.48,['#515362','#242533','#171825','#0d0e19']):'#1b1b26';ctx.fill();
+      if(fine){
+        ctx.lineWidth=pix*.008;ctx.strokeStyle='#0c0d16';ctx.stroke();
+        path(quad(.025),.118);ctx.fillStyle='#10111a';ctx.fill();
+      }
+    }
+    if(fine){
+      path(quad(.041),.107);
+      ctx.fillStyle=grad(x-pix*.12,y-pix*.42,x+pix*.08,y+pix*.37,[col[0],col[1],col[4],col[4]]);ctx.fill();
+      path(quad(.056),.103);
+      ctx.fillStyle=flat[t.color];ctx.fill();
+      const sheen=light[t.a];
+      ctx.fillStyle=grad(x-pix*.23,y-pix*.46,x+pix*.2,y+pix*.43,['rgba(255,255,255,'+(sheen+.11)+')','rgba(255,255,255,.01)','rgba(8,0,43,.04)']);ctx.fill();
+      ctx.lineWidth=pix*.008;
+      ctx.strokeStyle=grad(x,y-pix*.34,x,y+pix*.32,['#ffffff6a','#ffffff07','#ffffff19']);ctx.stroke();
+    }else{
+      path(quad(mid?.055:.065),.106);ctx.fillStyle=flat[t.color];ctx.fill();
+    }
+  }
+}
+function render(){
+  ctx.clearRect(0,0,W,H);
+  ctx.save();
+  ctx.translate(ox,midY+base*1.72+panY*.5);ctx.scale(base*1.31*zoom,base*.215*zoom);
+  const g=ctx.createRadialGradient(0,0,0,0,0,1);
+  g.addColorStop(0,'#35316336');g.addColorStop(.45,'#4c407526');g.addColorStop(.8,'#554a870a');g.addColorStop(1,'#554a8700');
+  ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  if(!turn||Math.abs(turn.angle)<.00001){slab(view,0,0,N,board.stickers);
+    if(help&&!anim&&nextTurn())arrow(nextTurn());
+    if(job&&anim?.phase==='hint')arrow(job.moves[job.i]);
+    if(N>=6&&intent?.type==='face'){
+      const {a,s,u,v}=intent.face.cell,k=2/N;
+      path(face(view,a,s,s)(u*k-1,v*k-1,(u+1)*k-1,(v+1)*k-1),.1);
+      ctx.strokeStyle='#241354';ctx.lineWidth=4;ctx.stroke();
+      ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke();
+    }
+    return;
+  }
+  const {a,l,angle}=turn,low=[],rot=[],high=[];
+  for(const t of board.stickers)(t.p[a]<l?low:t.p[a]>l?high:rot).push(t);
+  const slabs=[[view,a,0,l,low],[mul(view,rotation(a,angle)),a,l,l+1,rot],[view,a,l+1,N,high]];
+  const eye=view[2][a]*D,cell=2/N;
+  const dist=([m,a,x,y])=>Math.max(0,x*cell-1-eye,eye-y*cell+1);
+  slabs.sort((u,v)=>dist(v)-dist(u)).forEach(args=>slab(...args));
+}
+/* Clock and game state */
+function elapsed(){
+  return board.elapsed+(board.start===null?0:performance.now()-board.start);
+}
+function clock(){
+  let ms=Math.floor(elapsed()/10),pad=x=>String(x).padStart(2,'0');
+  const text=pad(Math.floor(ms/6000))+':'+pad(Math.floor(ms/100)%60),node=$('time');
+  if(node.firstChild.nodeValue!==text)node.firstChild.nodeValue=text;
+  node.lastElementChild.textContent='.'+pad(ms%100);
+}
+function stopClock(){board.elapsed=elapsed();board.start=null;clock()}
+function startClock(){if(board.start===null)board.start=performance.now()}
+setInterval(()=>{if(board.start!==null&&!document.hidden)clock()},32);
+function message(str,time=1600){
+  clearTimeout(toastTimer);$('notice').textContent=str;$('notice').classList.add('show');
+  toastTimer=setTimeout(()=>$('notice').classList.remove('show'),time);
+}
+// Two short impacts: the detent hits the track, then seats against the shell.
+function clickSamples(rate){
+  const data=new Float32Array(Math.ceil(.084*rate));
+  let seed=42976;
+  function strike(offset,level,ratio){
+    let prev=0;
+    for(let j=0,i=Math.round(offset*rate);i<data.length;i++,j++){
+      const t=j/rate,w=t*2*Math.PI*ratio;
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const noise=seed/2147483648-1;
+      const snap=(noise-.58*prev)*Math.exp(-t*580);
+      prev=noise;
+      const shell=.53*Math.sin(w*860)*Math.exp(-t*136)
+         +.42*Math.sin(w*2090)*Math.exp(-t*255)
+         +.33*Math.sin(w*3520)*Math.exp(-t*380)
+         +.25*Math.sin(w*4970)*Math.exp(-t*490)
+         +.30*Math.sin(w*437)*Math.exp(-t*107);
+      data[i]+=level*(.88*snap+shell)*(1-Math.exp(-t*21000));
+    }
+  }
+  strike(0,.62,1.19);strike(.022,1,1);strike(.027,.16,.93);
+  const gain=.93/Math.max(...data.map(Math.abs));
+  return data.map(x=>x*gain);
+}
+let sound=true,audioCtx,clickBuffer;
+function unlock(){
+  if(!sound)return;
+  try{
+    if(!audioCtx){
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return;
+      audioCtx=new AC();
+      const samples=clickSamples(audioCtx.sampleRate);
+      clickBuffer=audioCtx.createBuffer(1,samples.length,audioCtx.sampleRate);
+      clickBuffer.getChannelData(0).set(samples);
+    }
+    if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
+  }catch(e){audioCtx=null}
+}
+function tick(){
+  if(!sound||!audioCtx||!clickBuffer)return;
+  const source=audioCtx.createBufferSource(),gain=audioCtx.createGain();
+  source.buffer=clickBuffer;source.playbackRate.value=.974+Math.random()*.052;
+  gain.gain.value=.68;
+  source.connect(gain).connect(audioCtx.destination);source.start();
+}
+const dirs=['R','L','U','D','F','B'];
+function describe(m){
+  const pos=m.l*2>=N-1, side=2*m.a+(pos?0:1), depth=pos?N-m.l:m.l+1;
+  const prime=m.d===(pos?1:-1);
+  return {code:(depth===1?'':depth)+dirs[side]+(prime?"′":""),text:direction(side,depth,prime)};
+}
+function parseFormula(code){
+  const moves=[];
+  for(const token of code.trim().split(/\s+/)){
+    const match=/^(\d+)?([RLUDFB])(w)?(2|')?$/.exec(token);
+    if(!match)throw Error(token);
+    const [,number,faceName,wide,suffix]=match;
+    const i=dirs.indexOf(faceName),a=i>>1,pos=i%2===0,k=Number(number||(wide?2:1));
+    if(k>N||k<1)throw Error(token);
+    for(let j=wide?1:k;j<=k;j++)
+      for(let r=0;r<(suffix==='2'?2:1);r++)
+        moves.push({a,l:pos?N-j:j-1,d:(pos?-1:1)*(suffix==="'"?-1:1),token});
+  }
+  return moves;
+}
+function inverse(m){return {a:m.a,l:m.l,d:-m.d}}
+// Store a reversible path even for the initial shuffle. Parallel slices
+// commute, so matching turns can cancel inside each single-axis run.
+function record(a,l,d){
+  const path=board.path;
+  for(let i=path.length-1;i>=0&&path[i].a===a;i--){
+    const m=path[i];if(m.l!==l)continue;
+    if(m.d===-d){path.splice(i,1);return}
+    if(i&&path[i-1].a===a&&path[i-1].l===l&&path[i-1].d===d){
+      path.splice(i-1,2,{a,l,d:-d});return;
+    }
+    path.splice(i,1);path.push(m);break;
+  }
+  path.push({a,l,d});
+}
+function nextTurn(){
+  const m=board.path[board.path.length-1];
+  return m?inverse(m):null;
+}
+let help=false,job=null,arrowBlocked=false;
+function arrow(m){
+  // Project the highlighted strip and its swipe vector on the clearest
+  // visible side. The target face can be on the far side of the cube.
+  const a=m.a,k=2/N,v0=m.l*k-1,v1=v0+k;
+  let best=null;
+  for(let b=0;b<3;b++){
+    if(b===a)continue;
+    const s=Math.sign(view[2][b]),look=Math.abs(view[2][b]);
+    if(look*D<=1.02)continue;
+    const c=3-a-b,sign=cross(axis(a,m.d),axis(b,s))[c];
+    const pt=(u,v)=>{let p=axis(b,s);p[a]=u;p[c]=v;return project(view,p)};
+    const strip=[pt(v0,-1),pt(v1,-1),pt(v1,1),pt(v0,1)];
+    const start=pt(v0+k/2,-.56*sign),end=pt(v0+k/2,.56*sign);
+    const score=look*([start,end].every(([x,y])=>x>6&&x<W-6&&y>0&&y<H)?1:.08);
+    if(!best||best.score<score)best={score,start,end,strip};
+    ctx.save();path(strip,.028);
+    ctx.fillStyle='#fefcff48';ctx.fill();
+    ctx.lineJoin='round';ctx.strokeStyle='#432291';ctx.lineWidth=clamp(base*zoom*k*.12,2.8,6);ctx.stroke();
+    ctx.strokeStyle='#fff';ctx.lineWidth=clamp(base*zoom*k*.06,1.2,3);ctx.stroke();ctx.restore();
+  }
+  if(arrowBlocked!==(!best||best.score<.1)){
+    arrowBlocked=!best||best.score<.1;updateCoach();
+  }
+  if(!best)return;
+  const {start,end}=best,dx=end[0]-start[0],dy=end[1]-start[1],len=Math.hypot(dx,dy),
+    w=clamp(base*zoom*k*.25,4,9),head=clamp(len*.18,7,20);
+  ctx.save();ctx.translate(...start);ctx.rotate(Math.atan2(dy,dx));ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(len,0);
+  ctx.moveTo(len-head,-head*.72);ctx.lineTo(len,0);ctx.lineTo(len-head,head*.72);
+  ctx.shadowColor='#23104470';ctx.shadowBlur=5;ctx.lineWidth=w+4;ctx.strokeStyle='#fff';ctx.stroke();
+  ctx.shadowBlur=0;ctx.lineWidth=w;ctx.strokeStyle='#5824cf';ctx.stroke();ctx.restore();
+}
+const dictionary={
+"恭喜复原！":["Congratulations!","完成おめでとう！","축하합니다!"],
+"总步数":["Total moves","合計手数","총 회전 수"],
+"查看魔方":["View cube","キューブを見る","큐브 보기"],
+"再来一局":["Play again","もう一度遊ぶ","다시 하기"],
+"六面已复原":["All six faces solved","6面が揃いました","여섯 면 완성"],
+"撤销与重做":["Undo and redo","元に戻す・やり直す","실행 취소와 다시 실행"],
+"每个阶数可撤销最近 10 步。撤销后转动新的一步，会清空可重做的记录。":["You can undo the last 10 moves for each cube size. Making a new move clears the redo history.","サイズごとに直近の10手まで戻せます。戻した後に新しい手を指すと、やり直しの履歴が消えます。","큐브 크기별로 최근 10수까지 취소할 수 있습니다. 취소 후 새로 돌리면 다시 실행 기록이 지워집니다."],
+"最多撤销 10 步":["Undo up to 10 moves","最大10手まで戻せます","최대 10수까지 취소"],
+"魔方空间":["Cube Space",
+"キューブ空間",
+"큐브 공간"],
+"3D 魔方，拖动色块转层，拖动背景旋转视角":["3D cube. Drag a tile to turn a layer or drag the background to orbit.",
+"3Dキューブ。マスをドラッグして層を回し、背景をドラッグして視点を変更します。",
+"3D 큐브. 칸을 드래그해 층을 돌리고 배경을 드래그해 시점을 바꾸세요."],
+"请使用支持 Canvas 的浏览器":["Use a browser with Canvas support.",
+"Canvas 対応のブラウザをご利用ください。",
+"Canvas를 지원하는 브라우저를 사용하세요."],
+"语言":["Language",
+"言語",
+"언어"],
+"切换魔方阶数":["Change cube size",
+"サイズを変更",
+"큐브 크기 변경"],
+"选择阶数":["Cube size",
+"サイズを選択",
+"크기 선택"],
+"2 – 20 阶":["2×2 – 20×20",
+"2×2 ～ 20×20",
+"2×2 – 20×20"],
+"用时":["Time",
+"タイム",
+"경과 시간"],
+"当前步数":["Move count",
+"手数",
+"회전 횟수"],
+"步":["moves",
+"手",
+"회"],
+"视角复位":["Reset view",
+"視点を戻す",
+"시점 초기화"],
+"关闭音效":["Mute sounds",
+"効果音をオフ",
+"효과음 끄기"],
+"开启音效":["Enable sounds",
+"効果音をオン",
+"효과음 켜기"],
+"全屏":["Full screen",
+"全画面",
+"전체 화면"],
+"退出全屏":["Exit full screen",
+"全画面を終了",
+"전체 화면 종료"],
+"当前浏览器不支持全屏":["Full screen is unavailable",
+"全画面表示を利用できません",
+"전체 화면을 사용할 수 없습니다"],
+"操作说明":["How to play",
+"遊び方",
+"조작 방법"],
+"放大":["Zoom in",
+"拡大",
+"확대"],
+"缩小":["Zoom out",
+"縮小",
+"축소"],
+"播放速度":["Playback speed",
+"再生速度",
+"재생 속도"],
+"转一步":["Step",
+"1手進む",
+"한 수"],
+"暂停":["Pause",
+"一時停止",
+"일시 정지"],
+"继续":["Resume",
+"再開",
+"계속"],
+"退出模式":["Exit mode",
+"モード終了",
+"모드 종료"],
+"魔方公式":["Algorithms",
+"手順集",
+"공식 모음"],
+"关闭":["Close",
+"閉じる",
+"닫기"],
+"R 右":["R Right",
+"R 右",
+"R 오른쪽"],
+"L 左":["L Left",
+"L 左",
+"L 왼쪽"],
+"U 上":["U Up",
+"U 上",
+"U 위"],
+"D 下":["D Down",
+"D 下",
+"D 아래"],
+"F 前":["F Front",
+"F 前",
+"F 앞"],
+"B 后":["B Back",
+"B 奥",
+"B 뒤"],
+"以复位视角为准，蓝色初始面朝前、黄色在上。正对该面看，字母表示顺时针 90°，加 ′ 表示逆时针，末尾的 2 表示 180°。":["In the default view, blue starts in front and yellow on top. Looking straight at a face, turn it 90° clockwise for a plain letter, counterclockwise for ′, or 180° for a final 2.",
+"初期視点では青が手前、黄が上です。該当する面を正面から見て、英字だけなら時計回りに90°、′付きなら反時計回りに90°、末尾が2なら180°回します。",
+"기본 시점에서는 파란색이 앞면, 노란색이 윗면입니다. 해당 면을 정면에서 볼 때 글자만 있으면 시계 방향으로 90°, ′가 붙으면 반시계 방향으로 90°, 뒤에 2가 붙으면 180° 돌립니다."],
+"演示会转动当前魔方。点「逆演示」可按相反顺序转回。每次单层转动 90° 计为一步。":["The demo turns your current cube. Play the inverse to undo it. Each 90° turn of one layer counts as one move.",
+"実際のキューブで実演します。「逆再生」で手順を逆にたどれます。1層を90°回すごとに1手と数えます。",
+"현재 큐브로 시연합니다. 역재생하면 이전 상태로 돌아갑니다. 한 층을 90° 돌릴 때마다 한 수로 셉니다."],
+"打乱":["Shuffle",
+"混ぜる",
+"섞기"],
+"帮助模式":["Hints",
+"ヒント",
+"힌트"],
+"自动模式":["Auto solve",
+"自動復元",
+"자동 완성"],
+"撤销":["Undo",
+"戻す",
+"실행 취소"],
+"重做":["Redo",
+"やり直す",
+"다시 실행"],
+"重置":["Reset",
+"リセット",
+"초기화"],
+"撤销 (Ctrl+Z)":["Undo (Ctrl+Z)",
+"元に戻す (Ctrl+Z)",
+"실행 취소 (Ctrl+Z)"],
+"重做 (Ctrl+Y)":["Redo (Ctrl+Y)",
+"やり直す (Ctrl+Y)",
+"다시 실행 (Ctrl+Y)"],
+"拖动色块转层":["Drag a tile to turn",
+"マスで回転",
+"칸을 밀어 회전"],
+"拖动空白旋转视角":["Drag outside to orbit",
+"背景で視点移動",
+"배경을 밀어 보기"],
+"滚轮缩放":["Scroll to zoom",
+"ホイールでズーム",
+"휠로 확대"],
+"双指缩放":["Pinch to zoom",
+"ピンチでズーム",
+"두 손가락 확대"],
+"转动任意一层":["Turn a layer",
+"好きな層を回す",
+"원하는 층 돌리기"],
+"按住色块，沿所在面的行或列滑动。松开后转动 90°。轻轻拖回起点可取消。":["Drag a tile along its row or column. Release for a quarter turn, or drag back to the start to cancel.",
+"マスを縦か横にドラッグし、指を離すと90°回転します。元の位置まで戻すとキャンセルできます。",
+"칸을 행이나 열 방향으로 밀고 놓으면 90° 회전합니다. 원래 위치로 되돌리면 취소됩니다."],
+"查看六个面":["See all six faces",
+"6面を確認する",
+"여섯 면 둘러보기"],
+"拖动空白处，或按住鼠标右键拖动。双击空白处或点击方框内的魔方图标可复位视角。":["Drag the background or use the right mouse button. Double-tap the background or select the framed cube to reset the view.",
+"背景をドラッグするか、右ボタンを押しながらドラッグします。背景をダブルタップするか、枠付きのキューブを押すと視点が戻ります。",
+"배경을 드래그하거나 마우스 오른쪽 버튼을 누른 채 움직이세요. 배경을 두 번 누르거나 테두리가 있는 큐브 아이콘을 누르면 시점이 초기화됩니다."],
+"放大与平移":["Zoom and pan",
+"拡大と移動",
+"확대 및 이동"],
+"滚轮或双指缩放。放大后用双指平移，电脑上按住 Shift 拖动即可平移。":["Scroll or pinch to zoom. Once zoomed in, pan with two fingers or hold Shift and drag.",
+"ホイールかピンチで拡大します。拡大後は2本指、またはShiftキーを押しながらドラッグして移動できます。",
+"휠이나 두 손가락으로 확대하세요. 확대 후에는 두 손가락으로 밀거나 Shift 키를 누른 채 드래그해 이동합니다."],
+"计时挑战":["Timed solves",
+"タイム計測",
+"시간 측정"],
+"打乱后第一步开始计时，六面复原时停止。切换阶数会在本页保留各阶进度。重置会清空当前阶的进度。":["The timer starts on your first move and stops when all six faces are solved. Each size keeps its own progress while this page stays open. Reset clears the current size.",
+"最初の1手で計測を開始し、6面が揃うと止まります。ページを開いている間はサイズごとに進捗を保持します。リセットは現在のサイズにのみ適用されます。",
+"첫 회전부터 여섯 면을 모두 맞출 때까지 시간을 잽니다. 페이지를 열어 둔 동안 크기별 진행 상황이 유지됩니다. 초기화는 현재 크기에만 적용됩니다."],
+"提示与自动复原":["Hints and auto solve",
+"ヒントと自動復元",
+"힌트와 자동 완성"],
+"打开帮助模式，沿紫色箭头滑动高亮层，或点「转一步」。自动模式会先标出方向，每转一层再停顿一下。提示与自动模式会反向执行本局的打乱及操作记录，合并部分重复转动，不保证步数最少。已复原时点自动模式会先打乱再演示。":["Follow the purple arrow or tap Step. Auto solve previews each move, turns one layer, then pauses briefly. Both modes retrace this session’s moves and shuffle, combining some repeated turns. The solution may not be the shortest.",
+"紫の矢印に沿って回すか「1手進む」を押します。自動復元では矢印を表示して1層ずつ回し、各手の間に少し止まります。どちらも混ぜた手順と操作履歴を逆にたどり、一部の重複を省きます。最短手順とは限りません。",
+"보라색 화살표를 따라 돌리거나 ‘한 수’를 누르세요. 자동 완성은 화살표를 보여 준 뒤 한 층씩 돌리고 잠시 멈춥니다. 두 모드 모두 섞기와 조작 기록을 거꾸로 따라가며 일부 중복을 줄입니다. 최단 해법은 아닐 수 있습니다."],
+"公式演示":["Algorithm demos",
+"手順の実演",
+"공식 시연"],
+"打开当前阶数的公式表，选择演示或逆演示。可调整速度、暂停和退出。退出会保留已完成的步骤。":["Choose an algorithm for this size and play it forward or in reverse. Adjust the speed, pause or stop at any time. Completed moves stay on the cube.",
+"現在のサイズの手順を選び、再生または逆再生します。速度変更や一時停止が可能です。途中で終了しても完了した手は残ります。",
+"현재 크기에 맞는 공식을 선택해 정방향 또는 역방향으로 재생하세요. 속도 조절과 일시 정지가 가능하며 종료해도 완료된 동작은 유지됩니다."],
+"知道了":["Got it",
+"わかりました",
+"확인"],
+"重置魔方？":["Reset the cube?",
+"キューブをリセットしますか？",
+"큐브를 초기화할까요?"],
+"取消":["Cancel",
+"キャンセル",
+"취소"],
+"确定":["OK",
+"決定",
+"확인"],
+"重新打乱？":["Shuffle again?",
+"もう一度混ぜますか？",
+"다시 섞을까요?"],
+"重新打乱":["Shuffle again",
+"もう一度混ぜる",
+"다시 섞기"],
+"确认重置":["Reset",
+"リセット",
+"초기화"],
+"这会清空当前 {n} 阶的步数、计时和操作记录。":["This clears the timer, move count and history for the {n}×{n} cube.",
+"{n}×{n} の手数、タイム、操作履歴が消去されます。",
+"{n}×{n} 큐브의 회전 횟수, 시간, 조작 기록을 지웁니다."],
+"正在打乱…":["Shuffling…",
+"混ぜています…",
+"섞는 중…"],
+"已复原 · 可先打乱":["Solved · Shuffle to start",
+"完成 · まず混ぜましょう",
+"완성 · 먼저 섞으세요"],
+"回正":["Center",
+"視点を戻す",
+"시점 복원"],
+"请回正视角，查看转层箭头":["Center the view to see the arrow",
+"視点を戻して矢印を確認",
+"시점을 복원해 화살표 확인"],
+"沿箭头滑动 · 还需 {n} 步":["Follow arrow · {n} left",
+"矢印に沿って · あと{n}手",
+"화살표 방향 · {n}수 남음"],
+"自动演示 · 先打乱，再复原":["Demo · Shuffle, then solve",
+"実演 · 混ぜてから復元",
+"시연 · 섞은 후 자동 완성"],
+"自动复原":["Auto solve",
+"自動復元",
+"자동 완성"],
+"已打乱，转动后开始计时":["Shuffled. Turn a layer to start the timer.",
+"混ぜました。最初の1手で計測開始",
+"섞기 완료. 첫 회전부터 시간을 잽니다."],
+"自动复原完成 · {n} 步":["Auto solve complete · {n} moves",
+"自動復元完了 · {n}手",
+"자동 완성 완료 · {n}수"],
+"已停止，打开帮助可继续":["Stopped. Open Hints to continue.",
+"停止しました。ヒントで続行できます。",
+"멈췄습니다. 힌트로 이어서 진행하세요."],
+"演示完成":["Demo complete",
+"実演終了",
+"시연 완료"],
+"复原成功！{n} 步":["Solved in {n} moves!",
+"完成！{n}手",
+"완성! {n}수"],
+"已重置":["Cube reset",
+"リセットしました",
+"초기화 완료"],
+"{n} 阶魔方公式":["{n}×{n} algorithms",
+"{n}×{n} の手順集",
+"{n}×{n} 큐브 공식"],
+"演示":["Play",
+"再生",
+"재생"],
+"逆演示":["Inverse",
+"逆再生",
+"역재생"],
+"逆向":["Inverse",
+"逆再生",
+"역방향"],
+"前缀数字只转指定单层，如 2R 表示从右数第二层。Uw 指上方两层，3Uw 指上方三层。演示会将宽转拆成逐层动作。":["A leading number selects a single layer. For example, 2R is the second layer from the right. Uw turns the top two layers and 3Uw the top three. Demos show wide turns one layer at a time.",
+"先頭の数字は層の位置です。2R は右から2層目だけを回します。Uw は上2層、3Uw は上3層を回します。実演では1層ずつ回します。",
+"앞의 숫자는 한 층의 위치입니다. 2R은 오른쪽에서 두 번째 층만 돌립니다. Uw는 위 두 층, 3Uw는 위 세 층을 돌립니다. 시연에서는 한 층씩 나눠 돌립니다."],
+"中心三循环 · 第 {n} 层":["Center 3-cycle · Layer {n}",
+"センター3点交換 · {n}層目",
+"센터 3점 순환 · {n}층"],
+"循环移动右、上、前三面的三个中心块，保留棱块和角块。":["Cycle three centers on the right, top and front faces without moving edges or corners.",
+"右・上・前のセンター3個を循環させます。エッジとコーナーは動きません。",
+"오른쪽, 위, 앞면의 센터 세 개를 순환시킵니다. 에지와 코너는 유지됩니다."],
+"翼棱三循环 · 第 {n} 层":["Wing 3-cycle · Layer {n}",
+"ウイング3点交換 · {n}層目",
+"윙 3점 순환 · {n}층"],
+"在上前、右前和下前三条棱之间循环移动翼棱，保留中心和角块。":["Cycle wings between the top-front, right-front and bottom-front edges. Centers and corners stay in place.",
+"上前・右前・下前のウイングを循環させます。センターとコーナーは動きません。",
+"위앞, 오른앞, 아래앞의 윙 조각을 순환시킵니다. 센터와 코너는 유지됩니다."],
+"偶数阶 · 对棱互换":["Even cubes · Swap opposite edges",
+"偶数サイズ · 向かい合うエッジの交換",
+"짝수 큐브 · 반대편 에지 교환"],
+"中心和棱组已配好，只剩两条对棱需要互换时，把它们放在上前和上后。":["Once centers and edge groups are complete, place the two opposite edges to swap at the front and back of the top layer.",
+"センターとエッジが揃い、向かい合う2辺の交換だけが残ったら、その2辺を上面の前と奥に置きます。",
+"센터와 에지를 맞춘 뒤 마주 보는 두 에지만 바꿔야 할 때, 두 에지를 윗면의 앞쪽과 뒤쪽에 놓으세요."],
+"顶层十字":["Top cross",
+"上面の十字",
+"윗면 십자가"],
+"顶面只有一条直线时，让直线左右横放。高阶先完成中心和配棱。":["If the top shows a line, hold it horizontally. On larger cubes, solve the centers and pair the edges first.",
+"上面が一直線なら横向きにします。4×4以上は先にセンターを揃え、エッジをペアにします。",
+"윗면에 일자 모양이 있으면 가로로 놓으세요. 4×4 이상은 먼저 센터를 맞추고 에지를 짝지으세요."],
+"中层插棱 · 向右":["Middle layer · Insert right",
+"中段のエッジを右へ",
+"중간층 · 오른쪽에 넣기"],
+"中层插棱 · 向左":["Middle layer · Insert left",
+"中段のエッジを左へ",
+"중간층 · 왼쪽에 넣기"],
+"要插入的棱放在上前，前侧颜色对齐中心，另一色对应右面。":["Place the edge at the top front. Match its front color to the front center. The other color belongs on the right.",
+"上面手前のエッジを前のセンターと同じ色に合わせます。もう一色が右面の色なら使えます。",
+"윗면 앞쪽 에지의 앞 색을 앞면 센터에 맞추세요. 다른 색은 오른쪽 면과 같아야 합니다."],
+"要插入的棱放在上前，前侧颜色对齐中心，另一色对应左面。":["Place the edge at the top front. Match its front color to the front center. The other color belongs on the left.",
+"上面手前のエッジを前のセンターと同じ色に合わせます。もう一色が左面の色なら使えます。",
+"윗면 앞쪽 에지의 앞 색을 앞면 센터에 맞추세요. 다른 색은 왼쪽 면과 같아야 합니다."],
+"顶角定向 · 小鱼":["Orient corners · Sune",
+"上面の角の向き · Sune",
+"윗면 코너 방향 · 수네"],
+"调整顶层三个角块朝向。正向时将唯一顶色朝上的角放在左前，逆向放在右后。若仍未定向，可调整顶层再试。":["Twist three top corners. Place the one correctly oriented corner at front left for Play or back right for Inverse. Adjust the top layer and repeat if needed.",
+"上の3つの角の向きを変えます。上の色が揃った唯一の角を、再生なら左手前、逆再生なら右奥に置きます。必要に応じて上段を調整して繰り返します。",
+"윗면 코너 세 개의 방향을 바꿉니다. 방향이 맞는 코너 하나를 재생할 때는 왼쪽 앞, 역재생할 때는 오른쪽 뒤에 놓으세요. 필요하면 윗층을 조정하고 반복하세요."],
+"邻角互换":["Swap adjacent corners",
+"隣り合う角の交換",
+"인접 코너 교환"],
+"顶层换位 · T 公式":["Top layer · T perm",
+"上段の入れ替え · Tパーム",
+"윗층 교환 · T 펌"],
+"顶色已朝上时，交换顶层右侧两个角。":["With the top color facing up, swap the two corners on the right of the top layer.",
+"上面の色を揃えてから上段右側の角2個を交換します。",
+"윗면 색을 맞춘 뒤 윗층 오른쪽의 코너 두 개를 바꿉니다."],
+"同时交换顶层右侧两个角和左右两条棱。":["Swap the two right corners and the left and right edges of the top layer.",
+"上段右側の角2個と、左右のエッジを同時に交換します。",
+"윗층 오른쪽 코너 두 개와 양옆의 에지를 동시에 교환합니다."],
+"对角互换":["Swap diagonal corners",
+"対角の交換",
+"대각선 코너 교환"],
+"交换顶层左后和右前的两个角，底层保持不变。":["Swap the back-left and front-right corners on top without disturbing the bottom.",
+"上段の左奥と右手前の角を交換します。下段は動きません。",
+"윗층의 왼쪽 뒤와 오른쪽 앞 코너를 바꿉니다. 아랫층은 그대로 유지됩니다."],
+"右手四步":["Right-hand trigger",
+"右手の基本4手",
+"오른손 기본 4수"],
+"练习最常用的四步手法。连续做六遍可回到原状态。":["Practice this four-move sequence. Six repetitions return the cube to its starting position.",
+"基本の4手を練習します。6回繰り返すと元に戻ります。",
+"기본 네 동작을 연습하세요. 여섯 번 반복하면 처음 상태로 돌아갑니다."]};
+let lang=0;
+const codes=['zh-CN','en','ja','ko'];
+const T=(key,num)=> {
+  let str=(lang&&dictionary[key]?.[lang-1])||key;
+  if(num!==undefined)str=str.replaceAll('{n}',num);
+  if(lang===1&&num===1)str=str.replace('1 moves','1 move');
+  return str;
+};
+const sizeText=n=>lang?n+'×'+n:n+' 阶';
+function translatedName(name){
+  const reverse=name.startsWith('逆向 · ');
+  if(reverse)name=name.slice('逆向 · '.length);
+  const match=name.match(/第 (\d+) 层/);
+  return (reverse?T('逆向')+' · ':'')+(match?T(name.replace(match[1],'{n}'),match[1]):T(name));
+}
+const translatedNodes=[];
+function bindLabels(node){
+  if(node.id==='welcome')return;
+  if(node.nodeType===3){
+    const key=node.data.trim();
+    if(dictionary[key])translatedNodes.push(()=>{node.data=T(key)});
+  }else if(node.nodeType===1&&!['SCRIPT','SVG','svg','OPTION'].includes(node.tagName)){
+    for(const attr of ['title','aria-label']){
+      const key=node.getAttribute(attr);
+      if(dictionary[key])translatedNodes.push(()=>node.setAttribute(attr,T(key)));
+    }
+    for(const child of node.childNodes)bindLabels(child);
+  }
+}
+function languageUI(){
+  document.documentElement.lang=codes[lang];
+  document.title=T('魔方空间')+' · 2×2 – 20×20';
+  $('language').value=codes[lang];
+  $('langLabel').textContent=['中文','EN','日本語','한국어'][lang];
+  for(const translate of translatedNodes)translate();
+  for(const b of $('grid').children)b.setAttribute('aria-label',sizeText(b.textContent));
+  $('audio').title=T(sound?'关闭音效':'开启音效');
+  $('full').title=T(isFull()?'退出全屏':'全屏');
+  $('notice').classList.remove('show');
+  sync();layout();
+}
+function setupLanguage(){
+  bindLabels(document.body);
+  const welcome=$('welcome'),options=[...welcome.querySelectorAll('button')];
+  const preferred=(navigator.language||'zh').split('-')[0];
+  let previous;
+  try{previous=localStorage.getItem('cubeSpace.lang')}catch{}
+  const initial=codes.includes(previous)?codes.indexOf(previous):Math.max(0,codes.findIndex(code=>code.split('-')[0]===preferred));
+  function selectLanguage(code){
+    const index=codes.indexOf(code);
+    if(index<0)return;
+    lang=index;
+    try{localStorage.setItem('cubeSpace.lang',code)}catch{}
+    languageUI();
+    if(welcome.open)welcome.close();
+  }
+  $('language').onchange=e=>selectLanguage(e.target.value);
+  welcome.addEventListener('cancel',e=>e.preventDefault());
+  options.forEach(button=>button.onclick=()=>selectLanguage(button.lang));
+  // A remembered language sets initial focus only. Entry requires a choice.
+  welcome.lang=codes[initial];
+  $('welcomeTitle').textContent=['选择语言','Choose a language','言語を選択','언어 선택'][initial];
+  options[initial].autofocus=true;
+  welcome.showModal();
+  options[initial].focus({preventScroll:true});
+}
+function direction(side,depth,prime){
+  const face=[['右','左','上','下','前','后'],['Right','Left','Top','Bottom','Front','Back'],['右','左','上','下','手前','奥'],['오른쪽','왼쪽','위','아래','앞','뒤']][lang][side];
+  const target=depth===1?[face+'面',face,['右面','左面','上面','下面','前面','背面'][side],['오른쪽 면','왼쪽 면','윗면','아랫면','앞면','뒷면'][side]][lang]:
+    [face+'数第'+depth+'层',face+' · Layer '+depth,face+'から'+depth+'層目',face+'에서 '+depth+'층'][lang];
+  return target+' · '+(prime?['逆时针','CCW','反時計回り','반시계']:['顺时针','CW','時計回り','시계'])[lang]+' 90°';
+}
+
+function updateCoach(){
+  const bar=$('coach'),show=help||!!job;
+  const changed=bar.hidden===show;
+  bar.hidden=!show;document.body.classList.toggle('coaching',show);
+  $('hint').setAttribute('aria-pressed',help);
+  $('auto').setAttribute('aria-pressed',!!job&&job.type!=='formula');
+  $('auto').disabled=!!anim&&!job||job?.type==='formula';
+  $('hint').disabled=$('openBook').disabled=!!job||!!anim;
+  if(!show){if(changed)layout();return}
+  bar.classList.toggle('playing',!!job);
+  $('pause').hidden=$('speed').hidden=!job;
+  $('one').hidden=!!job;
+  let m=job?job.moves[job.i]:nextTurn();
+  if(anim?.kind==='mix')m=null;
+  const desc=m?describe(m):null;
+  $('cue').textContent=desc?.code||'✓';
+  $('cueText').textContent=desc?.text||T(anim?.kind==='mix'?'正在打乱…':'已复原 · 可先打乱');
+  if(job){
+    $('pause').textContent=T(job.paused?'继续':'暂停');
+    const jobTitle=document.createElement('span'),progress=document.createElement('b');
+    jobTitle.textContent=translatedName(job.name);
+    progress.textContent=Math.min(job.i+1,job.moves.length)+' / '+job.moves.length;
+    $('cueNote').replaceChildren(jobTitle,progress);
+    $('track').style.width=(100*job.i/job.moves.length)+'%';
+  }else{
+    $('one').disabled=!m||!!anim;
+    $('one').textContent=T(arrowBlocked&&m?'回正':'转一步');
+    $('cueNote').textContent=m?(arrowBlocked?T('请回正视角，查看转层箭头'):T('沿箭头滑动 · 还需 {n} 步',board.path.length)):T('帮助模式');
+    $('track').style.width='0';
+  }
+  if(changed)layout();
+}
+function toggleHelp(){
+  if(job||anim||intent)return;
+  help=!help;arrowBlocked=false;$('notice').classList.remove('show');
+  if(help&&zoom>1.1)centerView();
+  sync();
+}
+function stepHint(){
+  if(anim||job||intent)return;
+  if(arrowBlocked){centerView();return}
+  const m=nextTurn();if(m)animate(m,'step');
+}
+function beginJob(moves,name,type){
+  if(!moves.length)return;
+  help=false;arrowBlocked=false;
+  job={moves,name,type,i:0,paused:false};
+  $('speed').value='1';
+  $('notice').classList.remove('show');sync();advanceJob();
+}
+function advanceJob(){
+  if(!job||job.paused||anim)return;
+  const m=job.moves[job.i];
+  if(!m){endJob();return}
+  animate(m,'run');
+}
+function endJob(msg){
+  job=null;help=false;arrowBlocked=false;
+  sync();if(msg)message(msg,2300);
+}
+function stopMode(){
+  if(job&&anim?.kind==='run'){
+    anim=null;turn=null;
+    if(solved()){board.done=!!board.moves;board.path.length=0;stopClock()}
+    if(!board.moves){board.start=null;board.elapsed=0}
+  }
+  if(job?.paused&&!board.done&&board.moves)startClock();
+  endJob();
+}
+function runSolution(){
+  if(job){stopMode();return}
+  if(anim||intent)return;
+  if(solved()){
+    // A small demo scramble is itself played one move at a time.
+    const demoMoves=randomTurns().slice(0,Math.min(10,4+N));
+    if(zoom>1.1)centerView();
+    beginJob(demoMoves,'打乱','setup');return;
+  }
+  if(zoom>1.1)centerView();
+  beginJob(board.path.slice().reverse().map(inverse),'自动复原','solve');
+}
+function pauseJob(){
+  if(!job)return;
+  job.paused=!job.paused;
+  if(anim)anim.last=null;
+  if(job.paused)stopClock();else startClock();
+  if(!job.paused&&!anim)advanceJob();
+  sync();
+}
+function formulaList(n){
+  const items=[];
+  const addItem=(name,detail,code)=>items.push({name,detail,code});
+  const k=Math.floor(n/2);
+  if(n>=4){
+    const layers=Array.from({length:k-1},(_,i)=>i+2);
+    function addLayers(i){
+      const r=i+'R',u=i+'U';
+      addItem('中心三循环 · 第 '+i+' 层','循环移动右、上、前三面的三个中心块，保留棱块和角块。',r+" U "+r+"' "+u+" "+r+" U' "+r+"' "+u+"'");
+      addItem('翼棱三循环 · 第 '+i+' 层','在上前、右前和下前三条棱之间循环移动翼棱，保留中心和角块。',r+" U' R U "+r+"' U' R' U");
+    }
+    addLayers(2);
+    if(n%2===0){
+      const inner=Array.from({length:k-1},(_,i)=>(i+2)+'R2').join(' '),up=(k===2?'':k)+'Uw2';
+      addItem('偶数阶 · 对棱互换','中心和棱组已配好，只剩两条对棱需要互换时，把它们放在上前和上后。',[inner,'U2',inner,up,inner,up,'U2'].join(' '));
+    }
+    for(const i of layers.slice(1))addLayers(i);
+  }
+  if(n>=3){
+    addItem('顶层十字','顶面只有一条直线时，让直线左右横放。高阶先完成中心和配棱。',"F R U R' U' F'");
+    addItem('中层插棱 · 向右','要插入的棱放在上前，前侧颜色对齐中心，另一色对应右面。',"U R U' R' U' F' U F");
+    addItem('中层插棱 · 向左','要插入的棱放在上前，前侧颜色对齐中心，另一色对应左面。',"U' L' U L U F U' F'");
+  }
+  addItem('顶角定向 · 小鱼','调整顶层三个角块朝向。正向时将唯一顶色朝上的角放在左前，逆向放在右后。若仍未定向，可调整顶层再试。',"R U R' U R U2 R'");
+  addItem(n===2?'邻角互换':'顶层换位 · T 公式',n===2?'顶色已朝上时，交换顶层右侧两个角。':'同时交换顶层右侧两个角和左右两条棱。',"R U R' U' R' F R2 U' R' U' R U R' F'");
+  if(n===2)addItem('对角互换','交换顶层左后和右前的两个角，底层保持不变。',"F R U' R' U' R U R' F' R U R' U' R' F R F'");
+  addItem('右手四步','练习最常用的四步手法。连续做六遍可回到原状态。',"R U R' U'");
+  return items;
+}
+function openFormulas(){
+  if(job||anim||intent)return;
+  const book=$('formulas');
+  $('bookTitle').textContent=T('{n} 阶魔方公式',N);
+  $('deepNote').hidden=N<4;
+  $('deepNote').textContent=T("前缀数字只转指定单层，如 2R 表示从右数第二层。Uw 指上方两层，3Uw 指上方三层。演示会将宽转拆成逐层动作。");
+  const list=$('library');list.replaceChildren();
+  for(const {name,detail,code} of formulaList(N)){
+    const entry=document.createElement('section');entry.className='entry';
+    const row=document.createElement('div'),label=document.createElement('b');label.textContent=translatedName(name);row.append(label);
+    for(const reverse of [false,true]){
+      const b=document.createElement('button');b.textContent=T(reverse?'逆演示':'演示');
+      b.onclick=()=>{
+        const moves=parseFormula(code);
+        book.close();centerView();
+        beginJob(reverse?moves.reverse().map(inverse):moves,reverse?'逆向 · '+name:name,'formula');
+      };
+      row.append(b);
+    }
+    const note=document.createElement('p'),formula=document.createElement('code');
+    note.textContent=T(detail);formula.textContent=code.replaceAll("'","′");
+    entry.append(row,note,formula);list.append(entry);
+  }
+  book.showModal();book.scrollTop=0;
+}
+$('hint').onclick=toggleHelp;$('one').onclick=stepHint;$('auto').onclick=runSolution;
+$('pause').onclick=pauseJob;$('end').onclick=stopMode;$('openBook').onclick=openFormulas;
+
+function sync(){
+  updateCoach();
+  $('moves').textContent=board.moves;
+  $('size').textContent=sizeText(N);
+  document.querySelector('.unit').textContent=(lang===1&&board.moves===1)?'move':T('步');
+  $('undo').disabled=!board.history.length||!!anim;
+  $('undo').title=T('撤销 (Ctrl+Z)')+' · '+T('最多撤销 10 步');
+  $('redo').disabled=!board.redo.length||!!anim;
+  $('shuffle').disabled=!!anim||!!job;
+  $('reset').disabled=!!job;
+  if(job){$('undo').disabled=$('redo').disabled=true}
+  for(const b of $('grid').children)b.setAttribute('aria-pressed',Number(b.textContent)===N);
+  clock();requestDraw();
+}
+let dirty=true;
+function requestDraw(refresh=true){dirty=dirty||refresh;if(!frame)frame=requestAnimationFrame(draw)}
+function draw(now){
+  frame=0;
+  if(anim&&!job?.paused){
+    if(anim.kind==='run'){
+      // A stalled or hidden tab never skips the next move.
+      const previous=anim.phase;
+      const dt=anim.last==null?0:clamp(now-anim.last,0,85);
+      anim.last=now;
+      const rate=clamp(Number($('speed').value)||1,.5,2);
+      anim.elapsed+=dt*rate;
+      const lead=420,duration=510;
+      const p=clamp((anim.elapsed-lead)/duration,0,1);
+      anim.phase=anim.elapsed<0?'hold':anim.elapsed<lead?'hint':'turn';
+      turn.angle=anim.target*(reduced.matches?(p<.9?0:1):p*p*(3-2*p));
+      if(previous!==anim.phase||anim.phase==='turn')dirty=true;
+      if(p===1)finishTurn();
+      else requestDraw(false);
+    }else{
+      const p=clamp((now-anim.start)/anim.ms,0,1);
+      turn.angle=anim.from+(anim.target-anim.from)*(1-(1-p)**2.55);
+      if(p>=1)finishTurn();else requestDraw();
+    }
+  }
+  if(dirty){dirty=false;render()}
+}
+function animate(m,kind='play',from=0){
+  const target=kind==='cancel'?0:m.d*Q;
+  turn={...m,angle:from};
+  anim={kind,from,target,start:performance.now(),ms:reduced.matches?1:kind==='mix'?78:80+100*Math.abs(target-from)/Q};
+  if(kind==='run'){
+    anim.elapsed=job.i>0?-185:0;
+    anim.last=null;
+    anim.phase=job.i===0?'hint':'hold';
+  }
+  if(kind==='run'||kind==='step'){
+    if(kind==='step')anim.ms=reduced.matches?1:365;
+    if(board.done&&(!job||job.i===0)){clearMoves();board.elapsed=0}
+    board.done=false;startClock();
+  }
+  if(kind==='play'||kind==='redo'){
+    if(board.done){
+      if(kind==='play'){clearMoves();board.elapsed=0}
+      board.done=false;
+    }
+    $('notice').classList.remove('show');
+    startClock();
+  }
+  sync();
+}
+// The undo window is independent of the total and the complete solve path.
+function clearMoves(){
+  board.moves=0;board.history.length=0;board.redo.length=0;
+}
+function countMove(m,kind){
+  if(kind==='undo'){
+    board.redo.push(board.history.pop());board.moves--;return;
+  }
+  if(kind==='redo')m=board.redo.pop();
+  else board.redo.length=0;
+  board.history.push(m);
+  if(board.history.length>UNDO_LIMIT)board.history.shift();
+  board.moves++;
+}
+function congratulate(mode){
+  const win=$('win');
+  $('notice').classList.remove('show');
+  menu(false);
+  $('winMode').textContent=sizeText(N)+' · '+T(mode);
+  $('winMoves').textContent=board.moves;
+  $('winTime').textContent=$('time').textContent;
+  if(!win.open)win.showModal();
+}
+$('again').onclick=()=>{
+  $('win').close();help=false;centerView();resetGame(true);
+};
+function finishTurn(silent=false){
+  const {a,l,d}=turn,m={a,l,d},kind=anim.kind;anim=turn=null;
+  if(kind==='cancel'){sync();return}
+  apply(m);tick();
+  if(kind==='mix'){
+    if(sequence.length){animate(sequence.shift(),'mix');return}
+    if(solved())apply({a:0,l:0,d:1});
+    if(!help)message(T('已打乱，转动后开始计时'));
+  }else{
+    countMove(m,kind);
+    if(kind==='run'&&job){
+      job.i++;
+      const done=solved();
+      if(job.i<job.moves.length&&!(job.type==='solve'&&done)){
+        advanceJob();return;
+      }
+      if(job.type==='setup'){
+        if(done){job.moves.push({a:0,l:0,d:1});advanceJob();return}
+        const speed=$('speed').value;
+        clearMoves();board.start=null;board.elapsed=0;
+        beginJob(board.path.slice().reverse().map(inverse),'自动复原','solve');
+        $('speed').value=speed;
+        anim.elapsed=-540;anim.phase='hold';return;
+      }
+      const name=job.name,auto=job.type==='solve';
+      if(done){stopClock();board.done=true;board.path.length=0}
+      if(done){
+        endJob();
+        if(!silent)congratulate(auto?'自动复原':'公式演示');
+      }else endJob(auto?T('已停止，打开帮助可继续'):translatedName(name)+' · '+T('演示完成'));
+      return;
+    }
+    if(solved())board.path.length=0;
+    if(kind==='undo'&&!board.moves){
+      board.done=false;board.elapsed=0;board.start=null;
+    }else if(solved()){
+      stopClock();board.done=true;
+      if(!silent&&kind!=='undo')congratulate('六面已复原');
+    }else{
+      board.done=false;
+      startClock();
+    }
+  }
+  sync();
+}
+function abort(){
+  if(job)stopMode();
+  if(anim&&anim.kind!=='mix'&&!job)finishTurn(true);
+  if(anim&&anim.kind==='mix'){
+    apply(turn);sequence.forEach(apply);sequence=[];
+    if(solved())apply({a:0,l:0,d:1});
+  }
+  anim=turn=intent=null;pointers.clear();canvas.classList.remove('grab');
+  $('notice').classList.remove('show');
+}
+function changeOrder(n){
+  abort();stopClock();boards.set(N,board);
+  N=n;board=boards.get(n)||fresh(n);
+  if(board.moves&&!board.done)startClock();
+  centerView();sync();layout();
+}
+function resetGame(mix){
+  abort();board=fresh(N);boards.set(N,board);
+  if(mix){
+    sequence=randomTurns();
+    const preview=reduced.matches?1:5;
+    sequence.splice(0,sequence.length-preview).forEach(apply);
+    animate(sequence.shift(),'mix');
+  }else{centerView();sync();message(T('已重置'))}
+}
+function restart(mix){
+  if(intent)return;
+  if((board.moves||board.redo.length)&&!board.done){
+    $('confirmTitle').textContent=T(mix?'重新打乱？':'重置魔方？');
+    $('confirmText').textContent=T('这会清空当前 {n} 阶的步数、计时和操作记录。',N);
+    $('confirm').textContent=T(mix?'重新打乱':'确认重置');
+    $('confirm').onclick=()=>{$('confirmBox').close();resetGame(mix)};
+    $('confirmBox').showModal();
+  }else resetGame(mix);
+}
+function historyMove(back){
+  if(job||anim||intent)return;
+  const list=back?board.history:board.redo,m=list[list.length-1];
+  if(m)animate({...m,d:back?-m.d:m.d},back?'undo':'redo');
+}
+/* A drag is resolved against the two projected face tangents. A second
+   finger cancels an uncommitted twist and takes over zoom and pan. */
+const pointers=new Map();
+let lastTap=null;
+function pair(){
+  const [a,b]=[...pointers.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,r:Math.max(4,Math.hypot(b.x-a.x,b.y-a.y))};
+}
+canvas.oncontextmenu=e=>e.preventDefault();
+canvas.addEventListener('pointerdown',e=>{
+  if(e.button>2||pointers.size>=2)return;
+  e.preventDefault();canvas.setPointerCapture(e.pointerId);
+  const x=e.clientX,y=e.clientY;
+  pointers.set(e.pointerId,{x,y});canvas.classList.add('grab');
+  if(pointers.size===2){
+    if(!anim)turn=null;
+    intent={type:'pinch',...pair()};lastTap=null;requestDraw();return;
+  }
+  if(anim&&anim.kind!=='mix'&&!job)finishTurn();
+  if($('win').open){pointers.clear();intent=null;canvas.classList.remove('grab');return}
+  const face=!job&&e.button===0&&!e.shiftKey?hit(x,y):null;
+  const type=e.shiftKey||e.button===1?'pan':face?(anim?'wait':'face'):'view';
+  if(type==='face'&&N>=6)requestDraw();
+  intent={type,x,y,prevX:x,prevY:y,face,threshold:e.pointerType==='touch'?6:3,moved:false};
+});
+function movePointer(e){
+  if(!pointers.has(e.pointerId)||!intent)return;
+  const x=e.clientX,y=e.clientY; pointers.set(e.pointerId,{x,y});
+  const g=intent;
+  if(g.type==='pinch'){
+    let p=pair();zoomAt(zoom*p.r/g.r,g.x,g.y,p.x-g.x,p.y-g.y);Object.assign(g,p);return;
+  }
+  if(g.type==='wait')return;
+  const dx=x-g.x,dy=y-g.y,dist=Math.hypot(dx,dy);
+  if(!g.moved&&dist<g.threshold)return;
+  g.moved=true;
+  if(g.type==='view')orbit(x-g.prevX,y-g.prevY);
+  else if(g.type==='pan')zoomAt(zoom,midX,midY,x-g.prevX,y-g.prevY);
+  else{
+    if(!g.pick){
+      const [a,b]=g.face,projected=v=>Math.abs(v.x*dx+v.y*dy);
+      if(Math.abs(projected(a)-projected(b))<1.3&&dist<13)return;
+      g.pick=projected(a)>projected(b)?a:b;
+    }
+    const v=g.pick,delta=dx*v.x+dy*v.y;
+    g.delta=delta;
+    const d=v.d*(delta>=0?1:-1);
+    turn={a:v.a,l:v.l,d,angle:d*Q*clamp(Math.abs(delta)/clamp(base*zoom*1.04,65,212),0,.98)};
+  }
+  g.prevX=x;g.prevY=y;requestDraw();
+}
+canvas.addEventListener('pointermove',movePointer);
+function release(e){
+  if(e.type==='pointerup'&&intent?.type==='face')movePointer(e);
+  if(!pointers.delete(e.pointerId)||!intent)return;
+  const g=intent,cancel=e.type!=='pointerup';
+  if(pointers.size){intent={type:'wait'};return}
+  canvas.classList.remove('grab');intent=null;requestDraw();
+  if(g.type==='face'&&g.pick&&turn&&!anim){
+    const ok=!cancel&&Math.abs(g.delta)>=Math.max(10,g.threshold*2);
+    animate(turn,ok?'play':'cancel',turn.angle);
+  }else if(!cancel&&!g.moved&&g.type==='view'){
+    const now=performance.now();
+    if(lastTap&&now-lastTap.at<330&&Math.hypot(lastTap.x-g.x,lastTap.y-g.y)<30){
+      lastTap=null;centerView();
+    }else lastTap={at:now,x:g.x,y:g.y};
+  }else lastTap=null;
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,release);
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();if(intent)return;
+  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?H:1);
+  zoomAt(zoom*Math.exp(-clamp(delta,-200,200)*.00165),e.clientX,e.clientY);
+},{passive:false});
+function menu(open){
+  $('orders').hidden=!open;$('choose').setAttribute('aria-expanded',open);
+}
+$('choose').onclick=()=>menu($('orders').hidden);
+for(let n=2;n<=20;n++){
+  const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-label',sizeText(n));
+  b.onclick=()=>{menu(false);if(n!==N)changeOrder(n)};$('grid').append(b);
+}
+document.addEventListener('pointerdown',e=>{
+  if(!e.target.closest('#orders,#choose'))menu(false);unlock();
+},true);
+$('shuffle').onclick=()=>restart(true);$('reset').onclick=()=>restart(false);
+$('undo').onclick=()=>historyMove(true);$('redo').onclick=()=>historyMove(false);
+$('zin').onclick=()=>zoomAt(zoom*1.24);$('zout').onclick=()=>zoomAt(zoom/1.24);
+$('homeM').onclick=$('homeD').onclick=()=>{if(!intent)centerView()};
+$('audio').onclick=()=>{
+  sound=!sound;$('audio').querySelector('use').setAttribute('href',sound?'#volume':'#mute');
+  $('audio').title=T(sound?'关闭音效':'开启音效');if(sound){unlock();tick()}
+};
+$('info').onclick=()=>$('helpBox').showModal();
+for(const d of document.querySelectorAll('dialog:not(#welcome)')){
+  d.querySelectorAll('.close,.closeHelp').forEach(b=>b.onclick=()=>d.close());
+  d.addEventListener('click',e=>{if(e.target===d){
+    const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();
+  }});
+}
+const root=document.documentElement;
+if(!root.requestFullscreen&&!root.webkitRequestFullscreen)$('full').hidden=true;
+function isFull(){return document.fullscreenElement||document.webkitFullscreenElement}
+$('full').onclick=async()=>{
+  try{
+    if(isFull())await(document.exitFullscreen||document.webkitExitFullscreen).call(document);
+    else await(root.requestFullscreen||root.webkitRequestFullscreen).call(root);
+  }catch{message(T('当前浏览器不支持全屏'))}
+};
+for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,()=>{
+  $('full').title=T(isFull()?'退出全屏':'全屏');
+  $('full').querySelector('use').setAttribute('href',isFull()?'#contract':'#expand');layout();
+});
+document.addEventListener('keydown',e=>{
+  unlock();if(document.querySelector('dialog[open]'))return;
+  if(e.key==='Escape'){menu(false);if(job||help)stopMode();return}
+  if(e.target.tagName==='SELECT')return;
+  if(e.ctrlKey||e.metaKey){
+    const key=e.key.toLowerCase();
+    if(key==='z'||key==='y'){e.preventDefault();historyMove(key==='z'&&!e.shiftKey)}
+    return;
+  }
+  if(intent||!$('orders').hidden)return;
+  if(e.key==='Home')centerView();
+  if(e.key==='+'||e.key==='=')zoomAt(zoom*1.2);
+  if(e.key==='-')zoomAt(zoom/1.2);
+  if(e.key.startsWith('Arrow')){
+    e.preventDefault();const p=base*.23;
+    orbit((e.key==='ArrowRight'?p:e.key==='ArrowLeft'?-p:0),(e.key==='ArrowDown'?p:e.key==='ArrowUp'?-p:0));requestDraw();
+  }
+});
+window.addEventListener('resize',layout);
+document.addEventListener('visibilitychange',()=>{if(anim)anim.last=null});
+board=fresh(N);layout();sync();setupLanguage();
+</script>
+</body></html>
